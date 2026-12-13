@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: orteyo-1
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: orteyo-db
+          property: connectionString
+      - key: ORTEYO_SESSION_SECRET
+        generateValue: true
+      - key: ORTEYO_ENCRYPTION_KEY
+        generateValue: true
+      - key: ORTEYO_ALLOW_DEV_MOCK
+        value: "false"
+      - key: STORAGE_PROVIDER
+        value: local_encrypted
+      - key: STORAGE_LOCAL_DIR
+        value: .orteyo-storage
+
+databases:
+  - name: orteyo-db
+    databaseName: orteyo
+    user: orteyo
+    plan: free
+    region: singapore
