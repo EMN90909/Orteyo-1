@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: orteyo
+      POSTGRES_PASSWORD: orteyo_dev_password
+      POSTGRES_DB: orteyo
+    ports:
+      - "5432:5432"
+    volumes:
+      - orteyo_pg:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - orteyo_redis:/data
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://orteyo:orteyo_dev_password@postgres:5432/orteyo
+      REDIS_URL: redis://redis:6379
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      ORTEYO_SESSION_SECRET: ${ORTEYO_SESSION_SECRET}
+      ORTEYO_ENCRYPTION_KEY: ${ORTEYO_ENCRYPTION_KEY}
+    depends_on:
+      - postgres
+      - redis
+
+volumes:
+  orteyo_pg:
+  orteyo_redis:

@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import {
+  decryptBuffer,
+  decryptText,
+  encryptBuffer,
+  encryptText,
+  hashPassword,
+  signHmacSha256,
+  verifyHmacSha256,
+  verifyPassword,
+} from "@/lib/crypto";
+import { hasPermission } from "@/lib/auth";
+import {
+  createShortLivedDocumentToken,
+  validateUploadFile,
+  verifyShortLivedDocumentToken,
+} from "@/lib/storage/adapter";
+import {
+  runDocumentAuthenticityCheck,
+  runFaceAndLivenessCheck,
+} from "@/lib/providers/verification";
+import { buildBusinessCacheKey } from "@/lib/services/verification-cache";
+
+describe("Orteyo Cryptography & Security", () => {
+  it("hashes and verifies passwords with scrypt", () => {
+    const hash = hashPassword("OrteyoStrong!2026");
+    expect(verifyPassword("OrteyoStrong!2026", hash)).toBe(true);
+    expect(verifyPassword("wrong-password", hash)).toBe(false);
+  });
+
+  it("encrypts and decrypts text and buffers with AES-256-GCM", () => {
+    const secret = "whsec_test_secret_123";
+    const encrypted = encryptText(secret);
+    expect(encrypted).not.toContain(secret);
+    expect(decryptText(encrypted)).toBe(secret);
+
+    const buf = Buffer.from("identity-document-bytes");
+    const { ciphertext, iv, tag } = encryptBuffer(buf);
+    expect(decryptBuffer(ciphertext, iv, tag).toString("utf8")).toBe("identity-document-bytes");
+  });
+
+  it("signs and verifies HMAC-SHA256 webhook payloads", () => {
+    const sig = signHmacSha256("whsec_123", "1700000000.{\"ok\":true}");
+    expect(verifyHmacSha256("whsec_123", "1700000000.{\"ok\":true}", sig)).toBe(true);
+    expect(verifyHmacSha256("whsec_wrong", "1700000000.{\"ok\":true}", sig)).toBe(false);
+  });
+});
+
+describe("RBAC Permissions", () => {
+  it("enforces role hierarchy accurately", () => {
+    expect(hasPermission("OWNER", "team:manage")).toBe(true);
+    expect(hasPermission("DEVELOPER", "api_keys:write")).toBe(true);
+    expect(hasPermission("DEVELOPER", "team:manage")).toBe(false);
+    expect(hasPermission("ANALYST", "verifications:review")).toBe(true);
+    expect(hasPermission("VIEWER", "verifications:write")).toBe(false);
+  });
+});
+
+describe("Secure Document Storage", () => {
+  it("validates allowed MIME types and size limits", () => {
+    expect(validateUploadFile("image/jpeg", 1024).valid).toBe(true);
+    expect(validateUploadFile("application/pdf", 50000).valid).toBe(true);
+    expect(validateUploadFile("application/x-msdownload", 1024).valid).toBe(false);
+    expect(validateUploadFile("image/png", 20 * 1024 * 1024).valid).toBe(false);
+  });
+
+  it("issues and verifies short-lived document tokens", () => {
+    const token = createShortLivedDocumentToken("doc_1", "org_1", 60);
+    const verified = verifyShortLivedDocumentToken(token);
+    expect(verified.valid).toBe(true);
+    expect(verified.documentId).toBe("doc_1");
+    expect(verified.organizationId).toBe("org_1");
+  });
+});
+
+describe("Verification Provider Integrity", () => {
+  it("flags expired or tampered documents even if OCR succeeded", async () => {
+    process.env.ORTEYO_ALLOW_DEV_MOCK = "true";
+    process.env.DOCUMENT_VERIFICATION_PROVIDER = "dev_mock";
+
+    const expired = await runDocumentAuthenticityCheck({
+      documentType: "PASSPORT",
+      extractedExpiryDate: "2020-01-01",
+    });
+    expect(expired.status).toBe("FAILED");
+    expect(expired.riskIndicators).toContain("document_expired");
+
+    const tampered = await runDocumentAuthenticityCheck({
+      documentType: "NATIONAL_ID",
+      extractedExpiryDate: "2032-01-01",
+      simulateTampered: true,
+    });
+    expect(tampered.status).toBe("FAILED");
+    expect(tampered.riskIndicators).toContain("suspected_digital_manipulation");
+  });
+
+  it("rejects static image uploads for liveness verification", async () => {
+    process.env.ORTEYO_ALLOW_DEV_MOCK = "true";
+    process.env.FACE_LIVENESS_PROVIDER = "dev_mock";
+
+    const res = await runFaceAndLivenessCheck({
+      hasLiveSelfie: true,
+      captureMethod: "STATIC_UPLOAD",
+    });
+    expect(res.liveness.status).toBe("FAILED");
+    expect(res.liveness.spoofDetected).toBe(true);
+  });
+
+  it("normalizes business cache keys consistently", () => {
+    const k1 = buildBusinessCacheKey("ke", "pvt-2021-88412");
+    const k2 = buildBusinessCacheKey("KE", "PVT-2021-88412");
+    expect(k1).toBe(k2);
+  });
+});
