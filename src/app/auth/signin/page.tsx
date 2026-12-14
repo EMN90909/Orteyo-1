@@ -15,10 +15,11 @@ export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    setLoading(true); setError("");
     try {
       const res = await fetch("/api/auth/signin", {
         method: "POST",
@@ -27,33 +28,33 @@ export default function SignInPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast({ title: "Sign in failed", description: data.error, variant: "error" });
+        setError(data.error || "Unable to sign in.");
         return;
       }
       toast({ title: "Welcome back", variant: "success" });
       router.push("/dashboard");
       router.refresh();
-    } finally {
+    } catch { setError("Unable to connect. Please try again."); } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fbfbf8] px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center ort-auth px-4 py-12">
       <div className="mb-8">
         <OrteyoLogo href="/" />
       </div>
-      <Card className="w-full max-w-md">
+      <Card className="auth-panel">
         <CardHeader>
-          <CardTitle className="text-lg">Sign in to Orteyo</CardTitle>
+          <CardTitle className="text-lg">Welcome back.</CardTitle>
           <CardDescription>Access your organization verification workspace.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#70776f]">Work email</label>
+              <label htmlFor="signin-email" className="text-xs font-medium text-[#70776f]">Work email</label>
               <Input
-                type="email"
+                id="signin-email" autoComplete="email" type="email"
                 required
                 placeholder="you@company.com"
                 value={email}
@@ -62,7 +63,7 @@ export default function SignInPage() {
             </div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-[#70776f]">Password</label>
+                <label htmlFor="signin-password" className="text-xs font-medium text-[#70776f]">Password</label>
                 <Link
                   href="/auth/reset-password"
                   className="text-xs text-[#4a8f5a] hover:underline"
@@ -71,13 +72,14 @@ export default function SignInPage() {
                 </Link>
               </div>
               <Input
-                type="password"
+                id="signin-password" autoComplete="current-password" type="password"
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
+            {error && <p role="alert" className="auth-error">{error}</p>}
             <Button type="submit" className="w-full" loading={loading}>
               Sign in
             </Button>
