@@ -3,6 +3,7 @@ import path from "path";
 import {
   decryptBuffer,
   encryptBuffer,
+  parse32ByteSecret,
   randomToken,
   sha256Hex,
   signHmacSha256,
@@ -53,10 +54,8 @@ function getStorageDir(): string {
 
 function getSignedUrlSecret(): string {
   const secret = process.env.ORTEYO_SESSION_SECRET;
-  if (!secret || !/^[0-9a-fA-F]{64}$/.test(secret)) {
-    throw new Error("ORTEYO_SESSION_SECRET must be configured as a 32-byte hexadecimal secret to sign document tokens.");
-  }
-  return secret;
+  parse32ByteSecret(secret, "ORTEYO_SESSION_SECRET");
+  return secret!;
 }
 
 function getConfiguredStorageProvider(): "local_encrypted" | "s3" {
