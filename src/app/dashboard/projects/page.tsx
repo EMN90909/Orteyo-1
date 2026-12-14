@@ -39,7 +39,7 @@ export default function ProjectsPage() {
       const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description, organizationId, collaborators: collaborators.split(/[\n,;]/).map((v) => v.trim()).filter(Boolean) }) });
       const data = await res.json();
       if (!res.ok) { toast({ title: "Could not create project", description: data.error, variant: "error" }); return; }
-      router.push("/dashboard/build-choice"); router.refresh();
+      router.push("/dashboard/connect-github"); router.refresh();
     } catch {toast({title:"Unable to connect",variant:"error"});} finally { setCreating(false); }
   };
 
