@@ -8,7 +8,7 @@ export function OnboardingScreen({title,description,children,step,total=6,light=
  return <main className={"ort-onboarding "+(light?"ort-onboarding-light":"ort-onboarding-dark")}>
    <Box className={"ort-onboarding-content "+(wide?"ort-onboarding-wide":"")}>
      <Stack gap={0} align="center">
-       <div className="ort-onboarding-mark">{icon??<OrteyoLogo href="" />}</div>
+       <div className="ort-onboarding-mark" aria-hidden="true">{icon??<OrteyoLogo href="" />}</div>
        <Title order={1} className="ort-onboarding-title">{title}</Title>
        {description&&<Text className="ort-onboarding-copy" component="div">{description}</Text>}
      </Stack>
