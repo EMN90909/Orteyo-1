@@ -22,16 +22,8 @@ try {
   ]) copy(path);
   if (existsSync(join(root, 'public'))) copy('public');
   writeFileSync(join(stage, 'next.config.mjs'), 'export default { output: "export", trailingSlash: true, images: { unoptimized: true } };\n');
-  const notice = `import { OnboardingScreen, OnboardingLink } from "@/components/ui/onboarding";
-export default function PreviewAuth() {
-  return <OnboardingScreen title="Orteyo preview" description="This static preview does not collect credentials or connect to a database. Account creation and sign-in will be available on the full application."><OnboardingLink href="/">Back to the website</OnboardingLink></OnboardingScreen>;
-}
-`;
-  for (const route of ['signin', 'signup', 'reset-password', 'verify-email']) {
-    const dir = join(stage, 'src/app/auth', route);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'page.tsx'), notice);
-  }
+  // Export the real account screens and their existing navigation.
+  copy('src/app/auth');
   execFileSync(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'build'], {
     cwd: stage, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }
   });
