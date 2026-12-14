@@ -45,3 +45,16 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #b9c2b8;
 }
+
+/* Orteyo design system */
+:root{--bg-primary:#FCFCFA;--bg-secondary:#F4F5F2;--bg-card:#fff;--accent-primary:#146447;--accent-secondary:#146447;--text-primary:#141714;--text-secondary:#59625B;--border-subtle:#E5E7E2;--ort-lime:#CFED83}
+:focus-visible{outline:2px solid #146447;outline-offset:3px}
+.ort-auth{background:#171c19;color:#f5f7f3;color-scheme:dark}
+.ort-auth .auth-panel{width:100%;max-width:400px;box-shadow:none;border:0;background:transparent;color:inherit;text-align:center}
+.ort-auth .auth-panel h3{color:#f5f7f3;font-size:30px;letter-spacing:-.04em;line-height:1.2;font-weight:600}
+.ort-auth .auth-panel p,.ort-auth label{color:#b8c2ba;font-size:14px;line-height:1.6}
+.ort-auth form{text-align:left;margin-top:16px}
+.ort-auth input,.ort-auth select{background:#222a24;color:#f5f7f3;border:1px solid #465049;min-height:44px;border-radius:6px}
+.ort-auth a{color:#cfed83}.ort-auth button[type=submit]{background:#cfed83;color:#141714;border:0;min-height:44px;border-radius:6px}
+.ort-auth .auth-error{color:#ffb5ac;font-size:14px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
