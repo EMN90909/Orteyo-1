@@ -47,3 +47,5 @@ Orteyo is a full-stack identity (KYC) and business (KYB) verification infrastruc
 ## Privacy & Legal Notice
 
 Orteyo implements technical safeguards (AES-256-GCM encryption at rest, short-lived signed document URLs, configurable retention auto-purge, RBAC, and audit logging) aligned with data protection principles such as Kenya's Data Protection Act. Technical controls alone do not constitute legal compliance; engage qualified legal counsel to review retention periods, cross-border transfers, and consent notices for your jurisdiction.
+
+<!-- GitHub integration write-access test: 2026-12-14 -->
