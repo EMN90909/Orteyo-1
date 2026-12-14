@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Plug, Power, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { Plug, Power, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,8 +16,10 @@ interface IntegrationItem {
   name: string;
   description: string;
   fields: string[];
+  publicFields: string[];
+  publicConfig: Record<string, string>;
   status: string;
-  lastTestedAt: string | null;
+  connectedAt: string | null;
 }
 
 export default function IntegrationsPage() {
@@ -25,6 +28,8 @@ export default function IntegrationsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [publicValues, setPublicValues] = useState<Record<string, string>>({});
+  const [availableResources, setAvailableResources] = useState<Array<{ ref?: string; name: string }>>([]);
 
   const load = async () => {
     setLoading(true);
@@ -42,7 +47,7 @@ export default function IntegrationsPage() {
     const res = await fetch("/api/integrations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ providerSlug, action: "save", credentials: formValues }),
+      body: JSON.stringify({ providerSlug, action: "save", credentials: formValues, publicConfig: publicValues }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -52,6 +57,7 @@ export default function IntegrationsPage() {
     toast({ title: "Credentials encrypted & saved", variant: "success" });
     setEditing(null);
     setFormValues({});
+    setPublicValues({});
     load();
   };
 
@@ -62,11 +68,8 @@ export default function IntegrationsPage() {
       body: JSON.stringify({ providerSlug, action: "test" }),
     });
     const data = await res.json();
-    toast({
-      title: data.ok ? "Connection verified" : "Test failed",
-      description: data.error,
-      variant: data.ok ? "success" : "error",
-    });
+    if (data.projects) setAvailableResources(data.projects);
+    toast({ title: data.ok ? (data.status === "CONNECTED" ? "Connection verified" : "Account authorized") : "Connection needs attention", description: data.error || data.message, variant: data.ok ? "success" : "error" });
     load();
   };
 
@@ -80,14 +83,21 @@ export default function IntegrationsPage() {
     load();
   };
 
+  const generateGithubPullRequest = async () => {
+    const res = await fetch("/api/integrations/github/pull-request", { method: "POST" });
+    const data = await res.json();
+    toast({ title: res.ok ? "SDK pull request created" : "SDK generation failed", description: res.ok ? data.pullRequestUrl : data.error, variant: res.ok ? "success" : "error" });
+    if (res.ok) window.open(data.pullRequestUrl, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Integrations Directory</h1>
         <p className="text-xs text-[#70776f]">
-          Configure AI models, registry data providers, OCR, biometrics, payments, and S3 storage.
-          Secret credentials are encrypted with AES-256-GCM and never displayed after saving.
+          Connect source control, databases, and authentication providers for this project. Credentials are encrypted and never displayed after saving.
         </p>
+        <p className="mt-2 text-xs text-[#70776f]">AI and verification provider credentials are configured separately in <Link href="/dashboard/settings/providers" className="text-[#756ca0] underline">Provider settings</Link>.</p>
       </div>
 
       {loading ? (
@@ -124,6 +134,7 @@ export default function IntegrationsPage() {
                         />
                       </div>
                     ))}
+                    {item.publicFields.map((field) => <div key={field} className="space-y-1"><label className="text-[11px] font-mono text-[#70776f]">{field}</label>{((field === "projectRef" || field === "repository") && availableResources.length > 0) ? <select value={publicValues[field] || ""} onChange={(e) => setPublicValues({ ...publicValues, [field]: e.target.value })} className="w-full rounded-lg border border-[#e5e8e0] bg-white p-2 text-sm"><option value="">Choose a {field === "repository" ? "GitHub repository" : "Supabase project"}</option>{availableResources.map((resource) => <option key={resource.ref ?? resource.name} value={resource.ref ?? resource.name}>{resource.name}{resource.ref ? ` (${resource.ref})` : ""}</option>)}</select> : <Input placeholder={`Enter ${field}`} value={publicValues[field] || item.publicConfig?.[field] || ""} onChange={(e) => setPublicValues({ ...publicValues, [field]: e.target.value })}/>}</div>)}
                     <div className="flex gap-2 pt-1">
                       <Button size="sm" onClick={() => saveCredentials(item.providerSlug)}>
                         Save Encrypted
@@ -134,6 +145,7 @@ export default function IntegrationsPage() {
                         onClick={() => {
                           setEditing(null);
                           setFormValues({});
+                          setPublicValues(item.publicConfig || {});
                         }}
                       >
                         Cancel
@@ -153,7 +165,7 @@ export default function IntegrationsPage() {
                       <Plug className="h-3.5 w-3.5" />
                       {item.status === "CONNECTED" ? "Update Credentials" : "Configure"}
                     </Button>
-                    {item.status === "CONNECTED" && (
+                    {(item.status === "CONNECTED" || item.status === "PENDING" || item.status === "ERROR") && (
                       <>
                         <Button
                           size="sm"
@@ -161,7 +173,7 @@ export default function IntegrationsPage() {
                           onClick={() => testConnection(item.providerSlug)}
                         >
                           <RefreshCw className="h-3.5 w-3.5" />
-                          Test
+                          Verify
                         </Button>
                         <Button
                           size="sm"
@@ -172,6 +184,7 @@ export default function IntegrationsPage() {
                         </Button>
                       </>
                     )}
+                    {item.providerSlug === "github" && item.status === "CONNECTED" && <Button size="sm" onClick={generateGithubPullRequest}><Plug className="h-3.5 w-3.5"/>Generate SDK PR</Button>}
                   </div>
                 )}
               </CardContent>

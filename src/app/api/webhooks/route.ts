@@ -10,12 +10,13 @@ export async function GET() {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to manage webhooks." }, { status: 409 });
   if (!hasPermission(ctx.role, "webhooks:read")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const webhooks = await prisma.webhook.findMany({
-    where: { organizationId: ctx.organization.id },
+    where: { organizationId: ctx.organization.id, projectId: ctx.project.id },
     select: {
       id: true,
       url: true,
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to manage webhooks." }, { status: 409 });
   if (!hasPermission(ctx.role, "webhooks:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -53,14 +55,15 @@ export async function POST(req: NextRequest) {
         test: true,
         webhook_id: body.webhookId,
         message: "Orteyo webhook test delivery",
-      }
+      },
+      ctx.project.id
     );
     return NextResponse.json({ dispatched: deliveries.length });
   }
 
   if (body.action === "replay" && typeof body.deliveryId === "string") {
     const delivery = await prisma.webhookDelivery.findFirst({
-      where: { id: body.deliveryId, webhook: { organizationId: ctx.organization.id } },
+      where: { id: body.deliveryId, webhook: { organizationId: ctx.organization.id, projectId: ctx.project.id } },
     });
     if (!delivery) return NextResponse.json({ error: "Delivery not found" }, { status: 404 });
     const result = await deliverSingleWebhook(delivery.id);
@@ -69,7 +72,7 @@ export async function POST(req: NextRequest) {
 
   if (body.action === "toggle" && typeof body.webhookId === "string") {
     const wh = await prisma.webhook.findFirst({
-      where: { id: body.webhookId, organizationId: ctx.organization.id },
+      where: { id: body.webhookId, organizationId: ctx.organization.id, projectId: ctx.project.id },
     });
     if (!wh) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const updated = await prisma.webhook.update({
@@ -96,6 +99,7 @@ export async function POST(req: NextRequest) {
   const webhook = await prisma.webhook.create({
     data: {
       organizationId: ctx.organization.id,
+      projectId: ctx.project.id,
       url: parsed.data.url,
       description: parsed.data.description ?? "",
       secretHash: sha256Hex(signingSecret),
@@ -136,7 +140,7 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
   await prisma.webhook.deleteMany({
-    where: { id, organizationId: ctx.organization.id },
+    where: { id, organizationId: ctx.organization.id, projectId: ctx.project?.id },
   });
   return NextResponse.json({ deleted: true });
 }

@@ -12,9 +12,10 @@ export async function GET() {
   if (!hasPermission(ctx.role, "api_keys:read")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to manage API keys." }, { status: 409 });
 
   const keys = await prisma.apiKey.findMany({
-    where: { organizationId: ctx.organization.id },
+    where: { organizationId: ctx.organization.id, projectId: ctx.project.id },
     select: {
       id: true,
       name: true,
@@ -40,12 +41,13 @@ export async function POST(req: NextRequest) {
   if (!hasPermission(ctx.role, "api_keys:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to manage API keys." }, { status: 409 });
 
   const body = await req.json();
 
   if (body.action === "rotate" && typeof body.keyId === "string") {
     const existing = await prisma.apiKey.findFirst({
-      where: { id: body.keyId, organizationId: ctx.organization.id, revokedAt: null },
+      where: { id: body.keyId, organizationId: ctx.organization.id, projectId: ctx.project.id, revokedAt: null },
     });
     if (!existing) return NextResponse.json({ error: "Key not found" }, { status: 404 });
 
@@ -60,6 +62,7 @@ export async function POST(req: NextRequest) {
       prisma.apiKey.create({
         data: {
           organizationId: ctx.organization.id,
+          projectId: ctx.project.id,
           createdById: ctx.user.id,
           name: existing.name,
           environment: existing.environment,
@@ -100,6 +103,7 @@ export async function POST(req: NextRequest) {
   const key = await prisma.apiKey.create({
     data: {
       organizationId: ctx.organization.id,
+      projectId: ctx.project.id,
       createdById: ctx.user.id,
       name: parsed.data.name.trim(),
       environment: parsed.data.environment,
@@ -146,7 +150,7 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
   await prisma.apiKey.updateMany({
-    where: { id, organizationId: ctx.organization.id },
+    where: { id, organizationId: ctx.organization.id, projectId: ctx.project?.id },
     data: { revokedAt: new Date() },
   });
 

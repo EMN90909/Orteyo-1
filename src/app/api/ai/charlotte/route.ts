@@ -10,11 +10,12 @@ export async function GET() {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to use Charlotte AI." }, { status: 409 });
 
   const [providerConfig, conversations] = await Promise.all([
     resolveAiProviderConfig(ctx.organization.id),
     prisma.aiConversation.findMany({
-      where: { organizationId: ctx.organization.id, userId: ctx.user.id },
+      where: { organizationId: ctx.organization.id, projectId: ctx.project.id, userId: ctx.user.id },
       include: { messages: { orderBy: { createdAt: "asc" } } },
       orderBy: { updatedAt: "desc" },
       take: 10,
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to use Charlotte AI." }, { status: 409 });
   if (!hasPermission(ctx.role, "ai:use")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -65,6 +67,7 @@ export async function POST(req: NextRequest) {
     const created = await prisma.verificationFlow.create({
       data: {
         organizationId: ctx.organization.id,
+        projectId: ctx.project.id,
         name: parsedFlow.data.name,
         slug: `ai-flow-${randomToken(2)}`,
         description: "Created via Charlotte AI (Draft — requires manual publish)",
@@ -107,7 +110,7 @@ export async function POST(req: NextRequest) {
         error: "AI provider not configured",
         setupRequired: true,
         message:
-          "Configure OpenAI, Anthropic Claude, or Google Gemini in Integrations or via environment variables to activate Charlotte AI.",
+          "Configure OpenAI, Anthropic Claude, or Google Gemini in Provider settings or through environment variables to activate Charlotte AI.",
       },
       { status: 412 }
     );
@@ -129,6 +132,7 @@ export async function POST(req: NextRequest) {
         where: {
           id: parsed.data.conversationId,
           organizationId: ctx.organization.id,
+          projectId: ctx.project.id,
           userId: ctx.user.id,
         },
         include: { messages: { orderBy: { createdAt: "asc" } } },
@@ -139,6 +143,7 @@ export async function POST(req: NextRequest) {
     conversation = await prisma.aiConversation.create({
       data: {
         organizationId: ctx.organization.id,
+        projectId: ctx.project.id,
         userId: ctx.user.id,
         title: parsed.data.message.slice(0, 60),
       },
@@ -157,11 +162,11 @@ export async function POST(req: NextRequest) {
   // Gather safe project context (never raw identity documents)
   const [flows, recentVerifications, webhooks] = await Promise.all([
     prisma.verificationFlow.findMany({
-      where: { organizationId: ctx.organization.id },
+      where: { organizationId: ctx.organization.id, projectId: ctx.project.id },
       select: { id: true, name: true, status: true, targetType: true },
     }),
     prisma.verification.findMany({
-      where: { organizationId: ctx.organization.id },
+      where: { organizationId: ctx.organization.id, projectId: ctx.project.id },
       select: {
         reference: true,
         type: true,
@@ -174,13 +179,14 @@ export async function POST(req: NextRequest) {
       take: 8,
     }),
     prisma.webhook.findMany({
-      where: { organizationId: ctx.organization.id },
+      where: { organizationId: ctx.organization.id, projectId: ctx.project.id },
       select: { url: true, isActive: true, eventsJson: true },
     }),
   ]);
 
   const systemPrompt = `You are Charlotte AI, Orteyo's built-in verification infrastructure assistant.
 Organization: ${ctx.organization.name} (${ctx.organization.country}).
+Project: ${ctx.project.name} (${ctx.project.slug}).
 Current Flows: ${JSON.stringify(flows)}
 Recent Verifications (metadata only, no raw documents): ${JSON.stringify(recentVerifications)}
 Configured Webhooks: ${JSON.stringify(webhooks)}

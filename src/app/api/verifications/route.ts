@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
   if (!ctx || !ctx.organization) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to view verifications." }, { status: 409 });
 
   const type = req.nextUrl.searchParams.get("type");
   const status = req.nextUrl.searchParams.get("status");
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest) {
   const verifications = await prisma.verification.findMany({
     where: {
       organizationId: ctx.organization.id,
+      projectId: ctx.project.id,
       ...(type ? { type } : {}),
       ...(status ? { status } : {}),
     },
@@ -52,6 +54,7 @@ export async function POST(req: NextRequest) {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to run verifications." }, { status: 409 });
   if (!hasPermission(ctx.role, "verifications:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -103,6 +106,7 @@ export async function POST(req: NextRequest) {
 
     const verification = await executeIndividualVerification({
       organizationId: ctx.organization.id,
+      projectId: ctx.project.id,
       actorUserId: ctx.user.id,
       fullName,
       email: String(formData.get("email") || "") || undefined,
@@ -145,6 +149,7 @@ export async function POST(req: NextRequest) {
 
     const result = await executeBusinessVerification({
       organizationId: ctx.organization.id,
+      projectId: ctx.project.id,
       actorUserId: ctx.user.id,
       ...parsed.data,
     });
@@ -172,6 +177,7 @@ export async function POST(req: NextRequest) {
 
   const verification = await executeIndividualVerification({
     organizationId: ctx.organization.id,
+    projectId: ctx.project.id,
     actorUserId: ctx.user.id,
     ...parsed.data,
     email: parsed.data.email || undefined,
@@ -185,6 +191,7 @@ export async function PATCH(req: NextRequest) {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to review verifications." }, { status: 409 });
   if (!hasPermission(ctx.role, "verifications:review")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -204,6 +211,7 @@ export async function PATCH(req: NextRequest) {
   const updated = await reviewVerificationDecision({
     verificationId: parsed.data.verificationId,
     organizationId: ctx.organization.id,
+    projectId: ctx.project.id,
     reviewerUserId: ctx.user.id,
     decision: parsed.data.decision,
     note: parsed.data.note,

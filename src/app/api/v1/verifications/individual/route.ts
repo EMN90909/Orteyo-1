@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
 
   const verification = await executeIndividualVerification({
     organizationId: auth.organizationId,
+    projectId: auth.projectId,
     environment: auth.environment,
     flowId: parsed.data.flow_id,
     externalRef: parsed.data.external_ref,

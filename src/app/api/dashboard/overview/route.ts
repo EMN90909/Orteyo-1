@@ -8,6 +8,7 @@ export async function GET(req: NextRequest) {
   if (!ctx || !ctx.organization) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to view its overview." }, { status: 409 });
 
   const range = req.nextUrl.searchParams.get("range") || "30d";
   let since: Date | undefined;
@@ -17,6 +18,7 @@ export async function GET(req: NextRequest) {
 
   const where = {
     organizationId: ctx.organization.id,
+    projectId: ctx.project.id,
     ...(since ? { createdAt: { gte: since } } : {}),
   };
 
@@ -32,6 +34,7 @@ export async function GET(req: NextRequest) {
     prisma.usageRecord.count({
       where: {
         organizationId: ctx.organization.id,
+        projectId: ctx.project.id,
         metricType: "API_CALL",
         ...(since ? { createdAt: { gte: since } } : {}),
       },

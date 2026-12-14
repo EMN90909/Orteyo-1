@@ -56,7 +56,7 @@ export default function SignUpPage() {
         <CardHeader>
           <CardTitle className="text-lg">Create your Orteyo account</CardTitle>
           <CardDescription>
-            Set up your organization to start verifying individuals and businesses.
+            Create your account, then set up your first application project.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -93,9 +93,8 @@ export default function SignUpPage() {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2 space-y-1">
-                <label className="text-xs font-medium text-[#70776f]">Organization name</label>
+                <label className="text-xs font-medium text-[#70776f]">Organization name (optional)</label>
                 <Input
-                  required
                   placeholder="Acme Fintech Ltd"
                   value={organizationName}
                   onChange={(e) => setOrganizationName(e.target.value)}
@@ -114,7 +113,7 @@ export default function SignUpPage() {
               </div>
             </div>
             <Button type="submit" className="w-full mt-2" loading={loading}>
-              Create organization
+              Create account
             </Button>
           </form>
           <p className="mt-5 text-center text-xs text-[#70776f]">

@@ -10,6 +10,7 @@ import {
   Clock,
   DollarSign,
   Download,
+  ListChecks,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
@@ -66,6 +67,7 @@ export default function DashboardOverviewPage() {
   const [range, setRange] = useState("30d");
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [onboarding, setOnboarding] = useState<Array<{ id: string; label: string; href: string; done: boolean }> | null>(null);
 
   useEffect(() => {
     setLoading(true);
@@ -74,6 +76,10 @@ export default function DashboardOverviewPage() {
       .then((d) => setData(d))
       .finally(() => setLoading(false));
   }, [range]);
+
+  useEffect(() => {
+    fetch("/api/projects/onboarding").then((r) => r.ok ? r.json() : null).then((d) => setOnboarding(d?.steps ?? null));
+  }, []);
 
   const exportCsv = () => {
     if (!data?.recentVerifications.length) return;
@@ -116,6 +122,7 @@ export default function DashboardOverviewPage() {
 
   return (
     <div className="space-y-6">
+      {onboarding && onboarding.some((step) => !step.done) && <Card><CardHeader><CardTitle className="flex items-center gap-2"><ListChecks className="h-4 w-4 text-[#756ca0]"/>Get your project live</CardTitle><CardDescription>Complete the setup steps for this application. Progress updates as you configure the project.</CardDescription></CardHeader><CardContent><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{onboarding.map((step) => <Link key={step.id} href={step.href} className={`flex items-center gap-2 rounded-lg border p-3 text-xs transition hover:bg-[#f4f5ef] ${step.done ? "border-[#4a8f5a]/30 text-[#4a8f5a]" : "border-[#e5e8e0] text-[#1a1d1a]"}`}><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${step.done ? "border-[#4a8f5a] bg-[#4a8f5a] text-white" : "border-[#b7beb4]"}`}>{step.done ? "✓" : "·"}</span>{step.label}</Link>)}</div></CardContent></Card>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Verification Overview</h1>

@@ -39,11 +39,11 @@ export async function POST(req: NextRequest) {
     const token = String(body.token || "");
     const tokenHash = sha256Hex(token);
     const inv = await prisma.invitation.findUnique({ where: { tokenHash } });
-    if (!inv || inv.acceptedAt || inv.expiresAt < new Date()) {
+    if (!inv || inv.acceptedAt || inv.expiresAt < new Date() || inv.email.toLowerCase() !== ctx.user.email.toLowerCase()) {
       return NextResponse.json({ error: "Invalid or expired invitation." }, { status: 400 });
     }
-    await prisma.$transaction([
-      prisma.organizationMember.upsert({
+    await prisma.$transaction(async (tx) => {
+      await tx.organizationMember.upsert({
         where: {
           organizationId_userId: {
             organizationId: inv.organizationId,
@@ -56,13 +56,18 @@ export async function POST(req: NextRequest) {
           role: inv.role,
         },
         update: { role: inv.role },
-      }),
-      prisma.invitation.update({
+      });
+      if (inv.projectId) await tx.projectMember.upsert({
+        where: { projectId_userId: { projectId: inv.projectId, userId: ctx.user.id } },
+        create: { projectId: inv.projectId, userId: ctx.user.id, role: inv.role },
+        update: { role: inv.role },
+      });
+      await tx.invitation.update({
         where: { id: inv.id },
         data: { acceptedAt: new Date() },
-      }),
-    ]);
-    return NextResponse.json({ accepted: true, organizationId: inv.organizationId });
+      });
+    });
+    return NextResponse.json({ accepted: true, organizationId: inv.organizationId, projectId: inv.projectId });
   }
 
   if (!hasPermission(ctx.role, "team:manage")) {

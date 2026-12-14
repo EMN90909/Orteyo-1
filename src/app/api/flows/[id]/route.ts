@@ -19,13 +19,14 @@ export async function PATCH(
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to edit workflows." }, { status: 409 });
   if (!hasPermission(ctx.role, "flows:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const { id } = await context.params;
   const flow = await prisma.verificationFlow.findFirst({
-    where: { id, organizationId: ctx.organization.id },
+    where: { id, organizationId: ctx.organization.id, projectId: ctx.project.id },
     include: { versions: { orderBy: { versionNumber: "desc" } } },
   });
   if (!flow) return NextResponse.json({ error: "Flow not found" }, { status: 404 });
@@ -151,12 +152,13 @@ export async function DELETE(
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to edit workflows." }, { status: 409 });
   if (!hasPermission(ctx.role, "flows:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const { id } = await context.params;
   await prisma.verificationFlow.deleteMany({
-    where: { id, organizationId: ctx.organization.id },
+    where: { id, organizationId: ctx.organization.id, projectId: ctx.project.id },
   });
   return NextResponse.json({ deleted: true });
 }

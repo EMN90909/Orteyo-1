@@ -15,18 +15,19 @@ Orteyo is a full-stack identity (KYC) and business (KYB) verification infrastruc
 
 ## Quick Start (Local Development)
 
-1. Copy `.env.example` to `.env` (already pre-configured for local SQLite + development mock providers).
-2. Install dependencies:
+1. Copy `.env.example` to `.env` (configured for the PostgreSQL service in `docker-compose.yml` and development mock providers).
+2. Start PostgreSQL: `docker compose up -d postgres`.
+3. Install dependencies:
    ```bash
    pnpm install
    ```
-3. Initialize database and seed providers:
+4. Initialize the database and seed providers:
    ```bash
    pnpm prisma generate
    pnpm prisma db push
    pnpm db:seed
    ```
-4. Run automated tests, typecheck, and dev server:
+5. Run automated tests, typecheck, and dev server:
    ```bash
    pnpm test
    pnpm typecheck

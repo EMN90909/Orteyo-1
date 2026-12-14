@@ -30,6 +30,7 @@ export function checkRateLimit(key: string, limit = 120, windowMs = 60_000): {
 
 export interface ApiAuthContext {
   organizationId: string;
+  projectId: string | null;
   apiKeyId: string;
   environment: "DEVELOPMENT" | "PRODUCTION";
   scopes: string[];
@@ -114,6 +115,9 @@ export async function authenticateApiRequest(
       errorResponse: apiError("invalid_api_key", "API key is invalid, revoked, or expired.", 401, requestId),
     };
   }
+  if (!apiKey.projectId) {
+    return { errorResponse: apiError("project_required", "This API key is not associated with a project. Create a project-scoped key in the dashboard.", 403, requestId) };
+  }
 
   const scopes = apiKey.scopes.split(",").map((s) => s.trim()).filter(Boolean);
   if (requiredScope && !scopes.includes(requiredScope) && !scopes.includes("*")) {
@@ -148,6 +152,7 @@ export async function authenticateApiRequest(
   await prisma.usageRecord.create({
     data: {
       organizationId: apiKey.organizationId,
+      projectId: apiKey.projectId,
       environment: apiKey.environment,
       metricType: "API_CALL",
       quantity: 1,
@@ -159,6 +164,7 @@ export async function authenticateApiRequest(
   return {
     auth: {
       organizationId: apiKey.organizationId,
+      projectId: apiKey.projectId,
       apiKeyId: apiKey.id,
       environment: apiKey.environment as "DEVELOPMENT" | "PRODUCTION",
       scopes,

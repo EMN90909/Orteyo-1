@@ -11,7 +11,7 @@ export async function GET(
 
   const { id } = await context.params;
   const individual = await prisma.individual.findFirst({
-    where: { id, organizationId: auth.organizationId },
+    where: { id, organizationId: auth.organizationId, projectId: auth.projectId },
     include: {
       verifications: {
         orderBy: { createdAt: "desc" },

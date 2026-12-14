@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
 
   const limit = Math.min(50, Math.max(1, Number(req.nextUrl.searchParams.get("limit") || 20)));
   const flows = await prisma.verificationFlow.findMany({
-    where: { organizationId: auth.organizationId },
+    where: { organizationId: auth.organizationId, projectId: auth.projectId },
     include: {
       versions: {
         orderBy: { versionNumber: "desc" },
@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
   const flow = await prisma.verificationFlow.create({
     data: {
       organizationId: auth.organizationId,
+      projectId: auth.projectId,
       name: parsed.data.name,
       slug: `flow-${randomToken(3)}`,
       description: parsed.data.description ?? "",

@@ -54,9 +54,10 @@ export async function GET() {
   if (!ctx || !ctx.organization) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to manage workflows." }, { status: 409 });
 
   const flows = await prisma.verificationFlow.findMany({
-    where: { organizationId: ctx.organization.id },
+    where: { organizationId: ctx.organization.id, projectId: ctx.project.id },
     include: {
       versions: {
         orderBy: { versionNumber: "desc" },
@@ -76,6 +77,7 @@ export async function POST(req: NextRequest) {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to create workflows." }, { status: 409 });
   if (!hasPermission(ctx.role, "flows:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -84,7 +86,7 @@ export async function POST(req: NextRequest) {
 
   if (body.action === "duplicate" && typeof body.flowId === "string") {
     const source = await prisma.verificationFlow.findFirst({
-      where: { id: body.flowId, organizationId: ctx.organization.id },
+      where: { id: body.flowId, organizationId: ctx.organization.id, projectId: ctx.project.id },
       include: {
         versions: {
           orderBy: { versionNumber: "desc" },
@@ -99,6 +101,7 @@ export async function POST(req: NextRequest) {
     const copy = await prisma.verificationFlow.create({
       data: {
         organizationId: ctx.organization.id,
+        projectId: ctx.project.id,
         name: `${source.name} (Copy)`,
         slug: `${source.slug}-copy-${randomToken(2)}`,
         description: source.description,
@@ -149,6 +152,7 @@ export async function POST(req: NextRequest) {
   const flow = await prisma.verificationFlow.create({
     data: {
       organizationId: ctx.organization.id,
+      projectId: ctx.project.id,
       name: parsed.data.name.trim(),
       slug: `${slugBase || "flow"}-${randomToken(2)}`,
       description: parsed.data.description ?? "",

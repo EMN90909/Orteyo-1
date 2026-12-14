@@ -177,6 +177,7 @@ export interface SessionContext {
     defaultEnvironment: string;
   } | null;
   role: OrgRole | null;
+  project: { id: string; organizationId: string; name: string; slug: string } | null;
   memberships: Array<{
     organizationId: string;
     organizationName: string;
@@ -218,6 +219,21 @@ export async function getSessionContext(): Promise<SessionContext | null> {
     role: m.role as OrgRole,
   }));
 
+  const project = session.activeProjectId
+    ? await prisma.project.findFirst({
+        where: {
+          id: session.activeProjectId,
+          organizationId: { in: memberships.map((m) => m.organizationId) },
+          status: "ACTIVE",
+          OR: [
+            { members: { some: { userId: session.user.id } } },
+            { organization: { members: { some: { userId: session.user.id, role: { in: ["OWNER", "ADMIN"] } } } } },
+          ],
+        },
+        select: { id: true, organizationId: true, name: true, slug: true },
+      })
+    : null;
+
   let activeMembership = session.user.memberships.find(
     (m) => m.organizationId === session.activeOrgId
   );
@@ -250,6 +266,7 @@ export async function getSessionContext(): Promise<SessionContext | null> {
         }
       : null,
     role: activeMembership ? (activeMembership.role as OrgRole) : null,
+    project: project && activeMembership?.organizationId === project.organizationId ? project : null,
     memberships,
   };
 }

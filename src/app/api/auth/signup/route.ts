@@ -8,7 +8,7 @@ const signupSchema = z.object({
   name: z.string().min(2).max(80),
   email: z.string().email(),
   password: z.string().min(8).max(128),
-  organizationName: z.string().min(2).max(80),
+  organizationName: z.string().min(2).max(80).optional(),
   country: z.string().min(2).max(4).default("KE"),
 });
 
@@ -40,7 +40,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const baseSlug = slugify(parsed.data.organizationName) || "org";
+    const organizationName = parsed.data.organizationName?.trim() || `${parsed.data.name.trim()}'s Personal Organization`;
+    const baseSlug = slugify(organizationName) || "org";
     const uniqueSlug = `${baseSlug}-${randomToken(3)}`;
 
     const user = await prisma.user.create({
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
 
     const org = await prisma.organization.create({
       data: {
-        name: parsed.data.organizationName.trim(),
+        name: organizationName,
         slug: uniqueSlug,
         country: parsed.data.country.toUpperCase(),
         members: {

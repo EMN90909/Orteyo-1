@@ -98,11 +98,13 @@ export async function deliverSingleWebhook(deliveryId: string) {
 export async function dispatchWebhookEvent(
   organizationId: string,
   eventType: WebhookEventType,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  projectId?: string | null
 ) {
   const webhooks = await prisma.webhook.findMany({
     where: {
       organizationId,
+      ...(projectId !== undefined ? { projectId } : {}),
       isActive: true,
     },
   });

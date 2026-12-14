@@ -8,11 +8,12 @@ export async function GET(req: NextRequest) {
 
   const [verifications, apiCalls, cacheHits] = await Promise.all([
     prisma.verification.count({
-      where: { organizationId: auth.organizationId, environment: auth.environment },
+      where: { organizationId: auth.organizationId, projectId: auth.projectId, environment: auth.environment },
     }),
     prisma.usageRecord.count({
       where: {
         organizationId: auth.organizationId,
+        projectId: auth.projectId,
         environment: auth.environment,
         metricType: "API_CALL",
       },
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest) {
     prisma.usageRecord.count({
       where: {
         organizationId: auth.organizationId,
+        projectId: auth.projectId,
         environment: auth.environment,
         metricType: "CACHE_HIT",
       },

@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
   const webhook = await prisma.webhook.create({
     data: {
       organizationId: auth.organizationId,
+      projectId: auth.projectId,
       url: parsed.data.url,
       description: parsed.data.description ?? "",
       secretHash: sha256Hex(signingSecret),

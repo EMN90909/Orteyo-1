@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -50,7 +50,10 @@ export interface ShellMembership {
   role: string;
 }
 
+export interface ShellProject { id: string; name: string; organizationId: string }
+
 const NAV_ITEMS = [
+  { href: "/dashboard/projects", label: "All Projects", icon: Layers },
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/verifications", label: "Verifications", icon: ShieldCheck },
   { href: "/dashboard/individuals", label: "Individuals", icon: Activity },
@@ -61,6 +64,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/integrations", label: "Integrations", icon: Plug },
   { href: "/dashboard/webhooks", label: "Webhooks", icon: Webhook },
   { href: "/dashboard/api-keys", label: "API Keys", icon: KeyRound },
+  { href: "/dashboard/sdks", label: "SDKs & Install", icon: GitBranch },
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
   { href: "/dashboard/team", label: "Team", icon: Users },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
@@ -72,18 +76,28 @@ export function DashboardShell({
   organization,
   role,
   memberships,
+  projects,
+  activeProject,
   children,
 }: {
   user: ShellUser;
   organization: ShellOrg | null;
   role: string | null;
   memberships: ShellMembership[];
+  projects: ShellProject[];
+  activeProject: { id: string; name: string; organizationId: string; slug: string } | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!activeProject && pathname !== "/dashboard/projects" && pathname !== "/dashboard/build-choice") {
+      router.replace("/dashboard/projects?new=1");
+    }
+  }, [activeProject, pathname, router]);
 
   const handleSwitchOrg = async (organizationId: string) => {
     const res = await fetch("/api/organizations", {
@@ -95,6 +109,11 @@ export function DashboardShell({
       toast({ title: "Switched organization", variant: "success" });
       router.refresh();
     }
+  };
+
+  const handleSwitchProject = async (projectId: string) => {
+    const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "switch", projectId }) });
+    if (res.ok) { toast({ title: "Project switched", variant: "success" }); router.refresh(); }
   };
 
   const handleSignOut = async () => {
@@ -114,6 +133,16 @@ export function DashboardShell({
           >
             <X className="h-5 w-5" />
           </button>
+        </div>
+
+        <div className="border-b border-[#e5e8e0] p-3">
+          <label className="block px-2 text-[10px] font-semibold uppercase tracking-wider text-[#70776f]">Project</label>
+          <select value={activeProject?.id ?? ""} onChange={(e) => e.target.value === "__new" ? router.push("/dashboard/projects?new=1") : handleSwitchProject(e.target.value)} className="mt-1.5 w-full rounded-lg border border-[#e5e8e0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1a1d1a]">
+            <option value="" disabled>Select a project</option>
+            {projects.filter((p) => p.organizationId === organization?.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <option value="__new">+ Create new project</option>
+          </select>
+          <Link href="/dashboard/projects" className="mt-2 block px-2 text-[11px] text-[#4a8f5a] hover:underline">View all projects</Link>
         </div>
 
         {/* Organization Switcher */}
@@ -211,6 +240,7 @@ export function DashboardShell({
             >
               <Menu className="h-5 w-5" />
             </button>
+            {activeProject && <Badge variant="default">{activeProject.name}</Badge>}
             <Badge
               variant={
                 organization?.defaultEnvironment === "PRODUCTION" ? "success" : "warning"

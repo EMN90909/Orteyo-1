@@ -12,88 +12,181 @@ datasource db {
 // ============================================================================
 
 model User {
-  id                  String    @id @default(cuid())
-  email               String    @unique
-  name                String
-  passwordHash        String
-  emailVerifiedAt     DateTime?
-  avatarUrl           String?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-  deletedAt           DateTime?
+  id              String    @id @default(cuid())
+  email           String    @unique
+  name            String
+  passwordHash    String
+  emailVerifiedAt DateTime?
+  avatarUrl       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
 
-  sessions            Session[]
-  tokens              AuthToken[]
-  memberships         OrganizationMember[]
-  sentInvitations     Invitation[]         @relation("InvitedBy")
-  createdApiKeys      ApiKey[]
-  aiConversations     AiConversation[]
-  auditLogs           AuditLog[]
-  notifications       Notification[]
+  sessions           Session[]
+  tokens             AuthToken[]
+  memberships        OrganizationMember[]
+  projectMemberships ProjectMember[]
+  sentInvitations    Invitation[]         @relation("InvitedBy")
+  createdApiKeys     ApiKey[]
+  aiConversations    AiConversation[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
 }
 
 model Session {
-  id           String   @id @default(cuid())
-  userId       String
-  tokenHash    String   @unique
-  activeOrgId  String?
-  ipAddress    String?
-  userAgent    String?
-  expiresAt    DateTime
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(cuid())
+  userId          String
+  tokenHash       String   @unique
+  activeOrgId     String?
+  activeProjectId String?
+  ipAddress       String?
+  userAgent       String?
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
 }
 
 model AuthToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  type      String   // EMAIL_VERIFICATION | PASSWORD_RESET
-  tokenHash String   @unique
+  type      String // EMAIL_VERIFICATION | PASSWORD_RESET
+  tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, type])
 }
 
 model Organization {
-  id                  String   @id @default(cuid())
-  name                String
-  slug                String   @unique
-  country             String   @default("KE")
-  website             String?
-  logoUrl             String?
-  retentionDays       Int      @default(30)
-  cacheTtlHours       Int      @default(168) // 7 days default
-  defaultEnvironment  String   @default("DEVELOPMENT") // DEVELOPMENT | PRODUCTION
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  name               String
+  slug               String   @unique
+  country            String   @default("KE")
+  website            String?
+  logoUrl            String?
+  retentionDays      Int      @default(30)
+  cacheTtlHours      Int      @default(168) // 7 days default
+  defaultEnvironment String   @default("DEVELOPMENT") // DEVELOPMENT | PRODUCTION
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  members             OrganizationMember[]
-  invitations         Invitation[]
-  apiKeys             ApiKey[]
-  individuals         Individual[]
-  businesses          Business[]
-  verifications       Verification[]
-  verificationDocs    VerificationDocument[]
-  verificationFlows   VerificationFlow[]
-  webhooks            Webhook[]
-  pricingConfig       PricingConfiguration?
-  transactions        Transaction[]
-  invoices            Invoice[]
-  usageRecords        UsageRecord[]
-  auditLogs           AuditLog[]
-  integrations        Integration[]
-  aiConversations     AiConversation[]
-  notifications       Notification[]
-  idempotencyRecords  IdempotencyRecord[]
+  members            OrganizationMember[]
+  invitations        Invitation[]
+  apiKeys            ApiKey[]
+  individuals        Individual[]
+  businesses         Business[]
+  verifications      Verification[]
+  verificationDocs   VerificationDocument[]
+  verificationFlows  VerificationFlow[]
+  webhooks           Webhook[]
+  pricingConfig      PricingConfiguration?
+  transactions       Transaction[]
+  invoices           Invoice[]
+  usageRecords       UsageRecord[]
+  auditLogs          AuditLog[]
+  integrations       Integration[]
+  aiConversations    AiConversation[]
+  notifications      Notification[]
+  idempotencyRecords IdempotencyRecord[]
+  projects           Project[]
+}
+
+model Project {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  slug           String
+  description    String?
+  status         String   @default("ACTIVE") // ACTIVE | ARCHIVED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members       ProjectMember[]
+  environments  ProjectEnvironment[]
+  integrations  ProjectIntegration[]
+  apiKeys       ApiKey[]
+  flows         VerificationFlow[]
+  verifications Verification[]
+  webhooks      Webhook[]
+  conversations AiConversation[]
+  individuals   Individual[]
+  businesses    Business[]
+  usageRecords  UsageRecord[]
+  sdks          ProjectSDK[]
+  invitations   Invitation[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, status])
+}
+
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  role      String   @default("DEVELOPER") // OWNER | ADMIN | DEVELOPER | VIEWER
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+model ProjectEnvironment {
+  id           String   @id @default(cuid())
+  projectId    String
+  name         String   @default("development")
+  publicId     String   @unique @default(cuid())
+  settingsJson String   @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, name])
+}
+
+model ProjectIntegration {
+  id               String    @id @default(cuid())
+  projectId        String
+  providerSlug     String
+  status           String    @default("DISCONNECTED")
+  encryptedConfig  String?
+  publicConfigJson String    @default("{}")
+  connectedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, providerSlug])
+  @@index([projectId])
+}
+
+model ProjectSDK {
+  id             String   @id @default(cuid())
+  projectId      String
+  language       String   @default("typescript")
+  framework      String?
+  repository     String?
+  branch         String?
+  pullRequestUrl String?
+  status         String   @default("GENERATED")
+  createdAt      DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
 }
 
 model OrganizationMember {
@@ -104,8 +197,8 @@ model OrganizationMember {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, userId])
   @@index([userId])
@@ -114,6 +207,7 @@ model OrganizationMember {
 model Invitation {
   id             String    @id @default(cuid())
   organizationId String
+  projectId      String?
   email          String
   role           String    @default("VIEWER")
   tokenHash      String    @unique
@@ -122,8 +216,9 @@ model Invitation {
   acceptedAt     DateTime?
   createdAt      DateTime  @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  invitedBy      User         @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
 
   @@index([organizationId, email])
 }
@@ -135,10 +230,11 @@ model Invitation {
 model ApiKey {
   id             String    @id @default(cuid())
   organizationId String
+  projectId      String?
   createdById    String
   name           String
   environment    String    @default("DEVELOPMENT") // DEVELOPMENT | PRODUCTION
-  keyPrefix      String    // e.g. ort_test_ or ort_live_
+  keyPrefix      String // e.g. ort_test_ or ort_live_
   keyHash        String    @unique
   last4          String
   scopes         String    @default("verifications:read,verifications:write,flows:read,flows:write,webhooks:write")
@@ -147,8 +243,9 @@ model ApiKey {
   expiresAt      DateTime?
   createdAt      DateTime  @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy      User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([organizationId, environment])
 }
@@ -164,7 +261,7 @@ model IdempotencyRecord {
   expiresAt      DateTime
   createdAt      DateTime @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, key, path])
   @@index([expiresAt])
@@ -177,20 +274,22 @@ model IdempotencyRecord {
 model Individual {
   id             String   @id @default(cuid())
   organizationId String
+  projectId      String?
   externalRef    String?
   fullName       String
   email          String?
   phone          String?
   dateOfBirth    String?
   nationality    String?
-  documentType   String?  // PASSPORT | NATIONAL_ID | DRIVING_LICENCE | OTHER
-  documentNumber String?  // Masked or encrypted reference
+  documentType   String? // PASSPORT | NATIONAL_ID | DRIVING_LICENCE | OTHER
+  documentNumber String? // Masked or encrypted reference
   status         String   @default("PENDING") // PENDING | VERIFIED | REJECTED | NEEDS_REVIEW
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  verifications  Verification[]
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  verifications Verification[]
 
   @@index([organizationId])
   @@index([organizationId, externalRef])
@@ -199,6 +298,7 @@ model Individual {
 model Business {
   id                 String   @id @default(cuid())
   organizationId     String
+  projectId          String?
   externalRef        String?
   companyName        String
   registrationNumber String
@@ -208,53 +308,56 @@ model Business {
   businessType       String?
   registrationStatus String?
   incorporationDate  String?
-  officersJson       String?  // JSON array of officers/directors where permitted
+  officersJson       String? // JSON array of officers/directors where permitted
   status             String   @default("PENDING") // PENDING | VERIFIED | REJECTED | NEEDS_REVIEW
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  organization       Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  verifications      Verification[]
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  verifications Verification[]
 
   @@index([organizationId])
   @@index([organizationId, country, registrationNumber])
 }
 
 model Verification {
-  id                  String    @id @default(cuid())
-  reference           String    @unique // e.g. ver_...
-  organizationId      String
-  environment         String    @default("DEVELOPMENT") // DEVELOPMENT | PRODUCTION
-  type                String    // INDIVIDUAL | BUSINESS
-  status              String    @default("PENDING") // PENDING | PROCESSING | VERIFIED | REJECTED | NEEDS_REVIEW | EXPIRED
-  individualId        String?
-  businessId          String?
-  flowId              String?
-  flowVersionId       String?
-  providerName        String?
-  providerMode        String    @default("DEVELOPMENT_MOCK") // PRODUCTION | DEVELOPMENT_MOCK
-  servedFromCache     Boolean   @default(false)
-  cacheId             String?
-  riskScore           Int       @default(0) // 0-100
-  riskIndicatorsJson  String    @default("[]")
-  costCents           Int       @default(0)
-  chargedCents        Int       @default(0)
-  currency            String    @default("USD")
-  processingTimeMs    Int?
-  reviewerNote        String?
-  reviewedById        String?
-  reviewedAt          DateTime?
-  completedAt         DateTime?
-  expiresAt           DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  reference          String    @unique // e.g. ver_...
+  organizationId     String
+  projectId          String?
+  environment        String    @default("DEVELOPMENT") // DEVELOPMENT | PRODUCTION
+  type               String // INDIVIDUAL | BUSINESS
+  status             String    @default("PENDING") // PENDING | PROCESSING | VERIFIED | REJECTED | NEEDS_REVIEW | EXPIRED
+  individualId       String?
+  businessId         String?
+  flowId             String?
+  flowVersionId      String?
+  providerName       String?
+  providerMode       String    @default("DEVELOPMENT_MOCK") // PRODUCTION | DEVELOPMENT_MOCK
+  servedFromCache    Boolean   @default(false)
+  cacheId            String?
+  riskScore          Int       @default(0) // 0-100
+  riskIndicatorsJson String    @default("[]")
+  costCents          Int       @default(0)
+  chargedCents       Int       @default(0)
+  currency           String    @default("USD")
+  processingTimeMs   Int?
+  reviewerNote       String?
+  reviewedById       String?
+  reviewedAt         DateTime?
+  completedAt        DateTime?
+  expiresAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  organization        Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  individual          Individual?            @relation(fields: [individualId], references: [id], onDelete: SetNull)
-  business            Business?              @relation(fields: [businessId], references: [id], onDelete: SetNull)
-  flow                VerificationFlow?      @relation(fields: [flowId], references: [id], onDelete: SetNull)
-  documents           VerificationDocument[]
-  results             VerificationResult[]
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  individual   Individual?            @relation(fields: [individualId], references: [id], onDelete: SetNull)
+  business     Business?              @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  flow         VerificationFlow?      @relation(fields: [flowId], references: [id], onDelete: SetNull)
+  documents    VerificationDocument[]
+  results      VerificationResult[]
 
   @@index([organizationId, createdAt])
   @@index([organizationId, status])
@@ -265,7 +368,7 @@ model VerificationDocument {
   id                 String    @id @default(cuid())
   organizationId     String
   verificationId     String
-  kind               String    // ID_FRONT | ID_BACK | PASSPORT | SELFIE | BUSINESS_DOC
+  kind               String // ID_FRONT | ID_BACK | PASSPORT | SELFIE | BUSINESS_DOC
   fileName           String
   mimeType           String
   sizeBytes          Int
@@ -280,8 +383,8 @@ model VerificationDocument {
   accessCount        Int       @default(0)
   createdAt          DateTime  @default(now())
 
-  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  verification       Verification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  verification Verification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@index([verificationId])
@@ -289,19 +392,19 @@ model VerificationDocument {
 }
 
 model VerificationResult {
-  id                     String   @id @default(cuid())
-  verificationId         String
-  category               String   // OCR | DOCUMENT_AUTHENTICITY | FACE_MATCH | LIVENESS | BUSINESS_REGISTRY | MANUAL_REVIEW
-  status                 String   // PASSED | FAILED | NEEDS_REVIEW | SKIPPED | NOT_CONFIGURED
-  provider               String
-  providerMode           String   @default("DEVELOPMENT_MOCK")
-  confidence             Float?
-  extractedDataJson      String?  // Structured OCR or registry fields (kept separate from raw doc)
-  checksJson             String?  // Detailed check flags (expiration, manipulation, quality, etc.)
-  summary                String?
-  createdAt              DateTime @default(now())
+  id                String   @id @default(cuid())
+  verificationId    String
+  category          String // OCR | DOCUMENT_AUTHENTICITY | FACE_MATCH | LIVENESS | BUSINESS_REGISTRY | MANUAL_REVIEW
+  status            String // PASSED | FAILED | NEEDS_REVIEW | SKIPPED | NOT_CONFIGURED
+  provider          String
+  providerMode      String   @default("DEVELOPMENT_MOCK")
+  confidence        Float?
+  extractedDataJson String? // Structured OCR or registry fields (kept separate from raw doc)
+  checksJson        String? // Detailed check flags (expiration, manipulation, quality, etc.)
+  summary           String?
+  createdAt         DateTime @default(now())
 
-  verification           Verification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  verification Verification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
 
   @@index([verificationId])
 }
@@ -310,7 +413,7 @@ model VerificationProvider {
   id            String   @id @default(cuid())
   slug          String   @unique
   name          String
-  category      String   // DOCUMENT | FACE_LIVENESS | OCR | BUSINESS_REGISTRY
+  category      String // DOCUMENT | FACE_LIVENESS | OCR | BUSINESS_REGISTRY
   isActive      Boolean  @default(true)
   baseCostCents Int      @default(100)
   createdAt     DateTime @default(now())
@@ -321,22 +424,22 @@ model VerificationProvider {
 // ============================================================================
 
 model VerificationCache {
-  id                 String   @id @default(cuid())
-  cacheKey           String   @unique // sha256(country + ":" + normalizedRegNumber)
-  companyIdentifier  String
-  companyName        String
-  country            String
-  provider           String
-  dataSource         String
-  resultStatus       String   // VERIFIED | REJECTED | NEEDS_REVIEW
-  publicFactsJson    String   // Only legally permitted public registry facts (never tenant PII)
-  verifiedAt         DateTime
-  expiresAt          DateTime
-  hitCount           Int      @default(0)
-  costSavedCents     Int      @default(0)
-  invalidatedAt      DateTime?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                String    @id @default(cuid())
+  cacheKey          String    @unique // sha256(country + ":" + normalizedRegNumber)
+  companyIdentifier String
+  companyName       String
+  country           String
+  provider          String
+  dataSource        String
+  resultStatus      String // VERIFIED | REJECTED | NEEDS_REVIEW
+  publicFactsJson   String // Only legally permitted public registry facts (never tenant PII)
+  verifiedAt        DateTime
+  expiresAt         DateTime
+  hitCount          Int       @default(0)
+  costSavedCents    Int       @default(0)
+  invalidatedAt     DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   @@index([country, companyIdentifier])
   @@index([expiresAt])
@@ -347,54 +450,56 @@ model VerificationCache {
 // ============================================================================
 
 model VerificationFlow {
-  id               String   @id @default(cuid())
-  organizationId   String
-  name             String
-  slug             String
-  description      String?
-  targetType       String   @default("INDIVIDUAL") // INDIVIDUAL | BUSINESS | HYBRID
-  status           String   @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
-  activeVersionId  String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id              String   @id @default(cuid())
+  organizationId  String
+  projectId       String?
+  name            String
+  slug            String
+  description     String?
+  targetType      String   @default("INDIVIDUAL") // INDIVIDUAL | BUSINESS | HYBRID
+  status          String   @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  activeVersionId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  organization     Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  versions         VerificationFlowVersion[]
-  verifications    Verification[]
+  organization  Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project       Project?                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions      VerificationFlowVersion[]
+  verifications Verification[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
 }
 
 model VerificationFlowVersion {
-  id               String   @id @default(cuid())
-  flowId           String
-  versionNumber    Int
-  status           String   @default("DRAFT") // DRAFT | PUBLISHED
-  brandingJson     String   @default("{}") // Logo, colors, font, button style, background, language
-  publishedAt      DateTime?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id            String    @id @default(cuid())
+  flowId        String
+  versionNumber Int
+  status        String    @default("DRAFT") // DRAFT | PUBLISHED
+  brandingJson  String    @default("{}") // Logo, colors, font, button style, background, language
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  flow             VerificationFlow   @relation(fields: [flowId], references: [id], onDelete: Cascade)
-  steps            VerificationStep[]
+  flow  VerificationFlow   @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  steps VerificationStep[]
 
   @@unique([flowId, versionNumber])
 }
 
 model VerificationStep {
-  id             String   @id @default(cuid())
-  flowVersionId  String
-  stepOrder      Int
-  blockType      String   // WELCOME | PERSONAL_INFO | DOCUMENT_UPLOAD | DOCUMENT_SCAN | SELFIE_CAPTURE | LIVENESS_CHECK | ADDRESS_INFO | BUSINESS_INFO | REVIEW | SUCCESS | REJECTION | CUSTOM_CONTENT
-  title          String
-  subtitle       String?
-  required       Boolean  @default(true)
-  configJson     String   @default("{}") // Text, validation rules, accepted docs, conditional logic
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id            String   @id @default(cuid())
+  flowVersionId String
+  stepOrder     Int
+  blockType     String // WELCOME | PERSONAL_INFO | DOCUMENT_UPLOAD | DOCUMENT_SCAN | SELFIE_CAPTURE | LIVENESS_CHECK | ADDRESS_INFO | BUSINESS_INFO | REVIEW | SUCCESS | REJECTION | CUSTOM_CONTENT
+  title         String
+  subtitle      String?
+  required      Boolean  @default(true)
+  configJson    String   @default("{}") // Text, validation rules, accepted docs, conditional logic
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  flowVersion    VerificationFlowVersion @relation(fields: [flowVersionId], references: [id], onDelete: Cascade)
+  flowVersion VerificationFlowVersion @relation(fields: [flowVersionId], references: [id], onDelete: Cascade)
 
   @@index([flowVersionId, stepOrder])
 }
@@ -406,37 +511,39 @@ model VerificationStep {
 model Webhook {
   id             String   @id @default(cuid())
   organizationId String
+  projectId      String?
   url            String
   description    String?
-  secretHash     String   // Stored encrypted or hashed for HMAC verification
-  signingSecret  String   // AES-256-GCM encrypted signing secret
-  eventsJson     String   // JSON array of subscribed event names
+  secretHash     String // Stored encrypted or hashed for HMAC verification
+  signingSecret  String // AES-256-GCM encrypted signing secret
+  eventsJson     String // JSON array of subscribed event names
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  deliveries     WebhookDelivery[]
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
 
   @@index([organizationId])
 }
 
 model WebhookDelivery {
-  id             String    @id @default(cuid())
-  webhookId      String
-  eventId        String
-  eventType      String
-  payloadJson    String
-  status         String    @default("PENDING") // PENDING | DELIVERED | FAILED | RETRYING
-  attempts       Int       @default(0)
-  httpStatus     Int?
-  responseBody   String?
-  errorMessage   String?
-  nextRetryAt    DateTime?
-  deliveredAt    DateTime?
-  createdAt      DateTime  @default(now())
+  id           String    @id @default(cuid())
+  webhookId    String
+  eventId      String
+  eventType    String
+  payloadJson  String
+  status       String    @default("PENDING") // PENDING | DELIVERED | FAILED | RETRYING
+  attempts     Int       @default(0)
+  httpStatus   Int?
+  responseBody String?
+  errorMessage String?
+  nextRetryAt  DateTime?
+  deliveredAt  DateTime?
+  createdAt    DateTime  @default(now())
 
-  webhook        Webhook   @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
 
   @@index([webhookId, createdAt])
   @@index([status, nextRetryAt])
@@ -447,39 +554,39 @@ model WebhookDelivery {
 // ============================================================================
 
 model PricingConfiguration {
-  id                        String   @id @default(cuid())
-  organizationId            String   @unique
-  currency                  String   @default("USD")
-  billingModel              String   @default("ABSORB") // ABSORB | PASS_THROUGH | MARKUP
-  individualPriceCents      Int      @default(150)
-  businessPriceCents        Int      @default(450)
-  livenessAddonCents        Int      @default(75)
-  ocrAddonCents             Int      @default(50)
-  serviceFeePercent         Float    @default(0)
-  markupPercent             Float    @default(25)
-  createdAt                 DateTime @default(now())
-  updatedAt                 DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  organizationId       String   @unique
+  currency             String   @default("USD")
+  billingModel         String   @default("ABSORB") // ABSORB | PASS_THROUGH | MARKUP
+  individualPriceCents Int      @default(150)
+  businessPriceCents   Int      @default(450)
+  livenessAddonCents   Int      @default(75)
+  ocrAddonCents        Int      @default(50)
+  serviceFeePercent    Float    @default(0)
+  markupPercent        Float    @default(25)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
-  organization              Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
 
 model Transaction {
-  id                 String   @id @default(cuid())
-  organizationId     String
-  verificationId     String?
-  type               String   // VERIFICATION_CHARGE | PLATFORM_FEE | TOP_UP | REFUND
-  provider           String   @default("STRIPE") // STRIPE | MANUAL | INTERNAL
-  providerRef        String?
-  status             String   @default("PENDING") // PENDING | COMPLETED | FAILED | REFUNDED
-  amountCents        Int
-  costCents          Int      @default(0)
-  marginCents        Int      @default(0)
-  currency           String   @default("USD")
-  metadataJson       String   @default("{}")
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id             String   @id @default(cuid())
+  organizationId String
+  verificationId String?
+  type           String // VERIFICATION_CHARGE | PLATFORM_FEE | TOP_UP | REFUND
+  provider       String   @default("STRIPE") // STRIPE | MANUAL | INTERNAL
+  providerRef    String?
+  status         String   @default("PENDING") // PENDING | COMPLETED | FAILED | REFUNDED
+  amountCents    Int
+  costCents      Int      @default(0)
+  marginCents    Int      @default(0)
+  currency       String   @default("USD")
+  metadataJson   String   @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
 }
@@ -498,7 +605,7 @@ model Invoice {
   paidAt         DateTime?
   createdAt      DateTime  @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
 }
@@ -506,8 +613,9 @@ model Invoice {
 model UsageRecord {
   id             String   @id @default(cuid())
   organizationId String
+  projectId      String?
   environment    String   @default("DEVELOPMENT")
-  metricType     String   // API_CALL | INDIVIDUAL_VERIFICATION | BUSINESS_VERIFICATION | CACHE_HIT | STORAGE_MB | AI_TOKEN
+  metricType     String // API_CALL | INDIVIDUAL_VERIFICATION | BUSINESS_VERIFICATION | CACHE_HIT | STORAGE_MB | AI_TOKEN
   quantity       Int      @default(1)
   costCents      Int      @default(0)
   endpoint       String?
@@ -515,7 +623,8 @@ model UsageRecord {
   requestId      String?
   createdAt      DateTime @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
   @@index([organizationId, metricType])
@@ -528,18 +637,18 @@ model UsageRecord {
 model Integration {
   id               String    @id @default(cuid())
   organizationId   String
-  providerSlug     String    // openai | anthropic | gemini | stripe | s3 | mindee | rekognition | opencorporates | companies_house
-  category         String    // AI | BUSINESS_DATA | IDENTITY | OCR | PAYMENTS | STORAGE | DEVELOPER
+  providerSlug     String // openai | anthropic | gemini | stripe | s3 | mindee | rekognition | opencorporates | companies_house
+  category         String // AI | BUSINESS_DATA | IDENTITY | OCR | PAYMENTS | STORAGE | DEVELOPER
   name             String
   status           String    @default("DISCONNECTED") // CONNECTED | DISCONNECTED | ERROR
-  encryptedConfig  String?   // AES-256-GCM encrypted JSON credentials (never returned in plaintext)
+  encryptedConfig  String? // AES-256-GCM encrypted JSON credentials (never returned in plaintext)
   publicConfigJson String    @default("{}") // Non-secret settings (region, model, bucket, etc.)
   lastTestedAt     DateTime?
   lastError        String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, providerSlug])
   @@index([organizationId])
@@ -548,14 +657,16 @@ model Integration {
 model AiConversation {
   id             String   @id @default(cuid())
   organizationId String
+  projectId      String?
   userId         String
   title          String   @default("New Charlotte AI session")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages       AiMessage[]
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages     AiMessage[]
 
   @@index([organizationId, userId])
 }
@@ -563,12 +674,12 @@ model AiConversation {
 model AiMessage {
   id             String   @id @default(cuid())
   conversationId String
-  role           String   // user | assistant | tool
+  role           String // user | assistant | tool
   content        String
   toolCallsJson  String?
   createdAt      DateTime @default(now())
 
-  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([conversationId, createdAt])
 }
@@ -578,15 +689,15 @@ model AuditLog {
   organizationId String
   userId         String?
   actorType      String   @default("USER") // USER | API_KEY | SYSTEM | MCP | AI
-  action         String   // e.g. verification.created, api_key.revoked, document.accessed, flow.published
+  action         String // e.g. verification.created, api_key.revoked, document.accessed, flow.published
   resourceType   String
   resourceId     String?
   metadataJson   String   @default("{}")
   ipAddress      String?
   createdAt      DateTime @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, createdAt])
   @@index([organizationId, action])
@@ -602,8 +713,8 @@ model Notification {
   readAt         DateTime?
   createdAt      DateTime  @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
 }
