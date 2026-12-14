@@ -16,7 +16,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className="min-h-screen bg-[#fbfbf8] text-[#1a1d1a] font-sans antialiased selection:bg-[#4a8f5a]/30 selection:text-[#1a1d1a]"
+        className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-[#4a8f5a]/30 selection:text-[#1a1d1a]"
         suppressHydrationWarning
       >
         <ToastProvider>{children}</ToastProvider>
