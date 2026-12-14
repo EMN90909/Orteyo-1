@@ -26,16 +26,17 @@ export default function ResetPasswordPage() {
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
+      if (!res.ok) { toast({title:"Reset failed",description:data.error,variant:"error"}); return; }
       if (data.devResetToken) setToken(data.devResetToken);
       toast({
         title: "Reset instructions generated",
         description: data.devResetToken
           ? `Dev token pre-filled: ${data.devResetToken}`
-          : "If the email exists, a reset token was sent.",
+          : "If the account exists, a reset token has been generated. Email delivery depends on your service configuration.",
         variant: "info",
       });
       setStep("confirm");
-    } finally {
+    } catch { toast({title:"Unable to connect",description:"Please try again.",variant:"error"}); } finally {
       setLoading(false);
     }
   };
@@ -55,17 +56,17 @@ export default function ResetPasswordPage() {
         return;
       }
       toast({ title: "Password updated", description: "You can now sign in.", variant: "success" });
-    } finally {
+    } catch { toast({title:"Unable to connect",description:"Please try again.",variant:"error"}); } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fbfbf8] px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center ort-auth px-4 py-12">
       <div className="mb-8">
         <OrteyoLogo href="/" />
       </div>
-      <Card className="w-full max-w-md">
+      <Card className="auth-panel">
         <CardHeader>
           <CardTitle className="text-lg">Reset password</CardTitle>
           <CardDescription>
