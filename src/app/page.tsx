@@ -56,7 +56,8 @@ const quietButtonClass =
 
 export default function MarketingPage() {
   const heroRef=useRef<HTMLElement>(null);
-  useEffect(()=>{try{if(sessionStorage.getItem("orteyo-hero-drop"))return;sessionStorage.setItem("orteyo-hero-drop","1");}catch{}const hero=heroRef.current;if(!hero||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;hero.classList.add("ort-hero-enter");const timer=window.setTimeout(()=>hero.classList.remove("ort-hero-enter"),1100);return ()=>{window.clearTimeout(timer);hero.classList.remove("ort-hero-enter");};},[]);
+  const playHero=useRef<boolean|null>(null);
+  useEffect(()=>{if(playHero.current===null){try{playHero.current=!sessionStorage.getItem("orteyo-hero-drop");sessionStorage.setItem("orteyo-hero-drop","1");}catch{playHero.current=true;}}if(!playHero.current)return;const hero=heroRef.current;if(!hero||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;hero.classList.add("ort-hero-enter");const timer=window.setTimeout(()=>hero.classList.remove("ort-hero-enter"),1100);return ()=>{window.clearTimeout(timer);hero.classList.remove("ort-hero-enter");};},[]);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [language, setLanguage] = useState<keyof typeof snippets>("js");
 
