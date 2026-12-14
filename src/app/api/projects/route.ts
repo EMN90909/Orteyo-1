@@ -30,10 +30,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const ctx = await getSessionContext();
-  if (!ctx || !ctx.organization || !ctx.role) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isRoleAtLeast(ctx.role, "DEVELOPER")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
-  const body = await req.json();
+  if (!ctx || !ctx.organization || !ctx.organizationRole) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
   if (body.action === "switch" && typeof body.projectId === "string") {
     const project = await prisma.project.findFirst({
       where: {
@@ -49,6 +48,7 @@ export async function POST(req: NextRequest) {
     await prisma.session.update({ where: { id: ctx.sessionId }, data: { activeOrgId: project.organizationId, activeProjectId: project.id } });
     return NextResponse.json({ projectId: project.id, organizationId: project.organizationId });
   }
+  if (!isRoleAtLeast(ctx.organizationRole, "DEVELOPER")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const parsed = z.object({
     name: z.string().trim().min(2).max(80),
     description: z.string().trim().max(300).optional().default(""),

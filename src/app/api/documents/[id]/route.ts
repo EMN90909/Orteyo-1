@@ -13,6 +13,7 @@ export async function GET(
   const token = req.nextUrl.searchParams.get("token");
 
   let organizationId: string | undefined;
+  let projectId: string | undefined;
   let userId: string | null = null;
 
   if (token) {
@@ -21,21 +22,23 @@ export async function GET(
       return NextResponse.json({ error: "Invalid or expired document token." }, { status: 403 });
     }
     organizationId = verified.organizationId;
+    projectId = verified.projectId;
   } else {
     const ctx = await getSessionContext();
-    if (!ctx || !ctx.organization || !ctx.role || !hasPermission(ctx.role, "documents:read")) {
+    if (!ctx || !ctx.organization || !ctx.role || !ctx.project || ctx.project.organizationId !== ctx.organization.id || !hasPermission(ctx.role, "documents:read")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     organizationId = ctx.organization.id;
+    projectId = ctx.project.id;
     userId = ctx.user.id;
   }
 
-  if (!organizationId) {
+  if (!organizationId || !projectId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   try {
-    const { doc, plaintext } = await readEncryptedDocument(id, organizationId);
+    const { doc, plaintext } = await readEncryptedDocument(id, organizationId, projectId);
     await writeAuditLog({
       organizationId,
       userId,

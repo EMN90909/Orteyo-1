@@ -6,10 +6,10 @@ import { generateReference } from "@/lib/crypto";
 
 export async function GET() {
   const ctx = await getSessionContext();
-  if (!ctx || !ctx.organization || !ctx.role) {
+  if (!ctx || !ctx.organization || !ctx.organizationRole) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!hasPermission(ctx.role, "billing:read")) {
+  if (!hasPermission(ctx.organizationRole, "billing:read")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -52,10 +52,10 @@ export async function GET() {
 
 export async function PATCH(req: NextRequest) {
   const ctx = await getSessionContext();
-  if (!ctx || !ctx.organization || !ctx.role) {
+  if (!ctx || !ctx.organization || !ctx.organizationRole) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!hasPermission(ctx.role, "billing:write")) {
+  if (!hasPermission(ctx.organizationRole, "billing:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

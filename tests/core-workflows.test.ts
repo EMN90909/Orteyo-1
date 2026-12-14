@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+
+process.env.ORTEYO_ENCRYPTION_KEY ??= "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+process.env.ORTEYO_SESSION_SECRET ??= "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
 import {
   decryptBuffer,
   decryptText,
@@ -6,10 +9,11 @@ import {
   encryptText,
   hashPassword,
   signHmacSha256,
+  validateProductionSecrets,
   verifyHmacSha256,
   verifyPassword,
 } from "@/lib/crypto";
-import { hasPermission } from "@/lib/auth";
+import { hasPermission, resolveProjectRole } from "@/lib/auth";
 import {
   createShortLivedDocumentToken,
   validateUploadFile,
@@ -20,8 +24,21 @@ import {
   runFaceAndLivenessCheck,
 } from "@/lib/providers/verification";
 import { buildBusinessCacheKey } from "@/lib/services/verification-cache";
+import { buildAuthEmailHtml } from "@/lib/services/email";
 
 describe("Orteyo Cryptography & Security", () => {
+  it("fails closed when required cryptographic secrets are missing or malformed", () => {
+    const encryptionKey = process.env.ORTEYO_ENCRYPTION_KEY;
+    const sessionSecret = process.env.ORTEYO_SESSION_SECRET;
+    delete process.env.ORTEYO_ENCRYPTION_KEY;
+    expect(() => encryptText("sensitive")).toThrow(/ORTEYO_ENCRYPTION_KEY is required/);
+    process.env.ORTEYO_ENCRYPTION_KEY = "not-a-key";
+    expect(() => encryptText("sensitive")).toThrow(/exactly 64 hexadecimal/);
+    expect(() => validateProductionSecrets()).toThrow(/Production startup blocked/);
+    process.env.ORTEYO_ENCRYPTION_KEY = encryptionKey;
+    process.env.ORTEYO_SESSION_SECRET = sessionSecret;
+  });
+
   it("hashes and verifies passwords with scrypt", () => {
     const hash = hashPassword("OrteyoStrong!2026");
     expect(verifyPassword("OrteyoStrong!2026", hash)).toBe(true);
@@ -54,6 +71,21 @@ describe("RBAC Permissions", () => {
     expect(hasPermission("ANALYST", "verifications:review")).toBe(true);
     expect(hasPermission("VIEWER", "verifications:write")).toBe(false);
   });
+
+  it("caps active project permissions at both organization and project roles", () => {
+    expect(resolveProjectRole("OWNER", "VIEWER")).toBe("VIEWER");
+    expect(resolveProjectRole("DEVELOPER", "OWNER")).toBe("DEVELOPER");
+    expect(resolveProjectRole("ADMIN", null)).toBe("ADMIN");
+  });
+});
+
+describe("Transactional email content", () => {
+  it("escapes untrusted names and link text in auth emails", () => {
+    const html = buildAuthEmailHtml("EMAIL_VERIFICATION", "<img src=x onerror=alert(1)>", "https://orteyo.test/auth/verify-email?token=abc&next=x");
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img");
+    expect(html).toContain("&amp;next=x");
+  });
 });
 
 describe("Secure Document Storage", () => {
@@ -65,15 +97,37 @@ describe("Secure Document Storage", () => {
   });
 
   it("issues and verifies short-lived document tokens", () => {
-    const token = createShortLivedDocumentToken("doc_1", "org_1", 60);
+    const token = createShortLivedDocumentToken("doc_1", "org_1", "project_1", 60);
     const verified = verifyShortLivedDocumentToken(token);
     expect(verified.valid).toBe(true);
     expect(verified.documentId).toBe("doc_1");
     expect(verified.organizationId).toBe("org_1");
+    expect(verified.projectId).toBe("project_1");
   });
 });
 
 describe("Verification Provider Integrity", () => {
+  it("never permits development mock success in production", async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousMockFlag = process.env.ORTEYO_ALLOW_DEV_MOCK;
+    const previousProvider = process.env.DOCUMENT_VERIFICATION_PROVIDER;
+    Reflect.set(process.env, "NODE_ENV", "production");
+    process.env.ORTEYO_ALLOW_DEV_MOCK = "true";
+    process.env.DOCUMENT_VERIFICATION_PROVIDER = "dev_mock";
+    try {
+      const result = await runDocumentAuthenticityCheck({
+        documentType: "PASSPORT",
+        extractedExpiryDate: "2031-01-01",
+      });
+      expect(result.status).toBe("NOT_CONFIGURED");
+      expect(result.providerMode).toBe("NOT_CONFIGURED");
+    } finally {
+      Reflect.set(process.env, "NODE_ENV", previousNodeEnv);
+      process.env.ORTEYO_ALLOW_DEV_MOCK = previousMockFlag;
+      process.env.DOCUMENT_VERIFICATION_PROVIDER = previousProvider;
+    }
+  });
+
   it("flags expired or tampered documents even if OCR succeeded", async () => {
     process.env.ORTEYO_ALLOW_DEV_MOCK = "true";
     process.env.DOCUMENT_VERIFICATION_PROVIDER = "dev_mock";

@@ -9,7 +9,7 @@ export async function GET() {
   if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   return NextResponse.json({
     activeOrganization: ctx.organization,
-    role: ctx.role,
+    role: ctx.organizationRole,
     memberships: ctx.memberships,
   });
 }

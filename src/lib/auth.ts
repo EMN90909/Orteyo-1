@@ -117,6 +117,15 @@ export function isRoleAtLeast(role: string, minRole: OrgRole): boolean {
   return (ROLE_WEIGHT[role as OrgRole] ?? 0) >= ROLE_WEIGHT[minRole];
 }
 
+export function resolveProjectRole(organizationRole: OrgRole | null, projectRole: string | null): OrgRole | null {
+  if (!organizationRole) return null;
+  const validProjectRole = projectRole && ROLE_WEIGHT[projectRole as OrgRole] ? projectRole as OrgRole : null;
+  if (!validProjectRole) return organizationRole;
+  return ROLE_WEIGHT[organizationRole] <= ROLE_WEIGHT[validProjectRole]
+    ? organizationRole
+    : validProjectRole;
+}
+
 export async function createSession(params: {
   userId: string;
   activeOrgId?: string | null;
@@ -176,6 +185,9 @@ export interface SessionContext {
     cacheTtlHours: number;
     defaultEnvironment: string;
   } | null;
+  /** Organization role; use for organization-wide administration only. */
+  organizationRole: OrgRole | null;
+  /** Effective active-project role, capped by the organization role. */
   role: OrgRole | null;
   project: { id: string; organizationId: string; name: string; slug: string } | null;
   memberships: Array<{
@@ -230,7 +242,13 @@ export async function getSessionContext(): Promise<SessionContext | null> {
             { organization: { members: { some: { userId: session.user.id, role: { in: ["OWNER", "ADMIN"] } } } } },
           ],
         },
-        select: { id: true, organizationId: true, name: true, slug: true },
+        select: {
+          id: true,
+          organizationId: true,
+          name: true,
+          slug: true,
+          members: { where: { userId: session.user.id }, select: { role: true }, take: 1 },
+        },
       })
     : null;
 
@@ -245,6 +263,9 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       data: { activeOrgId: activeMembership.organizationId },
     });
   }
+
+  const organizationRole = activeMembership ? (activeMembership.role as OrgRole) : null;
+  const effectiveRole = resolveProjectRole(organizationRole, project?.members[0]?.role ?? null);
 
   return {
     sessionId: session.id,
@@ -265,8 +286,11 @@ export async function getSessionContext(): Promise<SessionContext | null> {
           defaultEnvironment: activeMembership.organization.defaultEnvironment,
         }
       : null,
-    role: activeMembership ? (activeMembership.role as OrgRole) : null,
-    project: project && activeMembership?.organizationId === project.organizationId ? project : null,
+    organizationRole,
+    role: effectiveRole,
+    project: project && activeMembership?.organizationId === project.organizationId
+      ? { id: project.id, organizationId: project.organizationId, name: project.name, slug: project.slug }
+      : null,
     memberships,
   };
 }

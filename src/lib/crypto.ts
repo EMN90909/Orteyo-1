@@ -3,15 +3,25 @@ import crypto from "crypto";
 const ALGORITHM = "aes-256-gcm";
 
 function getEncryptionKey(): Buffer {
-  const raw =
-    process.env.ORTEYO_ENCRYPTION_KEY ||
-    process.env.ORTEYO_SESSION_SECRET ||
-    "4c9e2a7b1d6f8a3c5e0b2d4f6a8c1e3b5d7f9a2c4e6b8d0f1a3c5e7b9d2f4a6c";
-
-  if (/^[0-9a-fA-F]{64}$/.test(raw)) {
-    return Buffer.from(raw, "hex");
+  const raw = process.env.ORTEYO_ENCRYPTION_KEY;
+  if (!raw) {
+    throw new Error("ORTEYO_ENCRYPTION_KEY is required. Set it to 64 hexadecimal characters (32 random bytes)." );
   }
-  return crypto.createHash("sha256").update(raw).digest();
+  if (!/^[0-9a-fA-F]{64}$/.test(raw)) {
+    throw new Error("ORTEYO_ENCRYPTION_KEY must be exactly 64 hexadecimal characters (32 bytes)." );
+  }
+  return Buffer.from(raw, "hex");
+}
+
+export function validateProductionSecrets(): void {
+  const encryptionKey = process.env.ORTEYO_ENCRYPTION_KEY;
+  const sessionSecret = process.env.ORTEYO_SESSION_SECRET;
+  if (!encryptionKey || !/^[0-9a-fA-F]{64}$/.test(encryptionKey)) {
+    throw new Error("Production startup blocked: ORTEYO_ENCRYPTION_KEY must be a configured 32-byte hex key." );
+  }
+  if (!sessionSecret || !/^[0-9a-fA-F]{64}$/.test(sessionSecret)) {
+    throw new Error("Production startup blocked: ORTEYO_SESSION_SECRET must be a configured 32-byte hex secret." );
+  }
 }
 
 export function sha256Hex(input: string | Buffer): string {

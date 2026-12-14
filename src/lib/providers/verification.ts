@@ -68,7 +68,7 @@ export interface BusinessRegistryOutput {
 }
 
 function isDevMockAllowed(): boolean {
-  return process.env.ORTEYO_ALLOW_DEV_MOCK === "true";
+  return process.env.NODE_ENV !== "production" && process.env.ORTEYO_ALLOW_DEV_MOCK === "true";
 }
 
 export async function runOcrExtraction(params: {

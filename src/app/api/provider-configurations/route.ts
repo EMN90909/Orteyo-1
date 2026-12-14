@@ -16,8 +16,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const ctx = await getSessionContext();
-  if (!ctx?.organization || !ctx.role) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!hasPermission(ctx.role, "integrations:write")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!ctx?.organization || !ctx.organizationRole) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasPermission(ctx.organizationRole, "integrations:write")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const parsed = z.object({ provider: z.enum(providers), apiKey: z.string().min(8), model: z.string().max(100).optional() }).safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "Provider and valid API key are required." }, { status: 400 });
   const { provider, apiKey, model } = parsed.data;

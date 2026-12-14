@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { OrteyoLogo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,11 @@ export default function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    const resetToken = new URLSearchParams(window.location.search).get("token");
+    if (resetToken) { setToken(resetToken); setStep("confirm"); }
+  }, []);
+
   const requestReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -29,10 +34,10 @@ export default function ResetPasswordPage() {
       if (!res.ok) { toast({title:"Reset failed",description:data.error,variant:"error"}); return; }
       if (data.devResetToken) setToken(data.devResetToken);
       toast({
-        title: "Reset instructions generated",
+        title: "Reset request accepted",
         description: data.devResetToken
-          ? `Dev token pre-filled: ${data.devResetToken}`
-          : "If the account exists, a reset token has been generated. Email delivery depends on your service configuration.",
+          ? "Development reset token pre-filled."
+          : data.message || "If the account exists and email delivery is configured, reset instructions will be sent.",
         variant: "info",
       });
       setStep("confirm");

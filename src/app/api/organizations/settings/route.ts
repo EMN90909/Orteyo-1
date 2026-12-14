@@ -24,10 +24,10 @@ export async function GET() {
 
 export async function PATCH(req: NextRequest) {
   const ctx = await getSessionContext();
-  if (!ctx || !ctx.organization || !ctx.role) {
+  if (!ctx || !ctx.organization || !ctx.organizationRole) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!hasPermission(ctx.role, "org:write")) {
+  if (!hasPermission(ctx.organizationRole, "org:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

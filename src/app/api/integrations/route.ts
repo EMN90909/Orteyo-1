@@ -8,6 +8,7 @@ import { INTEGRATION_CATALOG } from "@/lib/integrations/catalog";
 export async function GET() {
   const ctx = await getSessionContext();
   if (!ctx || !ctx.project) return NextResponse.json({ error: "Select a project to view integrations." }, { status: 409 });
+  if (!ctx.role || !hasPermission(ctx.role, "integrations:read")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const saved = await prisma.projectIntegration.findMany({ where: { projectId: ctx.project.id }, select: { id: true, providerSlug: true, status: true, publicConfigJson: true, connectedAt: true, updatedAt: true } });
   const savedMap = new Map(saved.map((item) => [item.providerSlug, item]));
   return NextResponse.json({ integrations: INTEGRATION_CATALOG.map((item) => {

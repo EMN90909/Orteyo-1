@@ -32,7 +32,7 @@ export async function GET(
   const documents = verification.documents.map((doc) => ({
     ...doc,
     signedDownloadUrl: canReadDocs
-      ? `/api/documents/${doc.id}?token=${createShortLivedDocumentToken(doc.id, ctx.organization!.id, 120)}`
+      ? `/api/documents/${doc.id}?token=${createShortLivedDocumentToken(doc.id, ctx.organization!.id, ctx.project!.id, 120)}`
       : null,
   }));
 
