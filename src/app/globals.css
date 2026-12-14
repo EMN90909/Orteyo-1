@@ -70,3 +70,53 @@ body {
 .ort-auth .ort-field{background:#222a24;color:#f5f7f3;border-color:#465049}
 .ort-auth .ort-field:focus{border-color:#cfed83}
 .ort-auth .ort-button[data-variant="subtle"]{color:#cfed83}
+
+/* Hero Drop: the real hero surface enters over an emerald brand stage. */
+.ort-hero-drop{position:relative;isolation:isolate;overflow:hidden;background:#146447}
+.ort-hero-backdrop{position:absolute;inset:0;display:grid;place-items:center;color:#cfed83;font-size:clamp(48px,12vw,160px);font-weight:650;letter-spacing:-.08em;pointer-events:none}
+.ort-hero-surface{position:relative;z-index:1}
+.ort-hero-enter .ort-hero-surface{animation:ort-hero-drop 950ms cubic-bezier(.19,1,.22,1) both}
+@keyframes ort-hero-drop{0%{transform:translateY(-105%);border-radius:0 0 24px 24px}100%{transform:translateY(0);border-radius:0}}
+.ort-hero-drop:focus-within .ort-hero-surface{animation:none;transform:none}
+@media(prefers-reduced-motion:reduce){.ort-hero-enter .ort-hero-surface{animation:none}}
+/* Linear-inspired centered onboarding; actual page surfaces, not image overlays. */
+.ort-onboarding{--ob-fg:#141714;--ob-muted:#626b63;--ob-border:#e5e7e2;--ob-panel:#fff;min-height:100dvh;display:flex;align-items:center;justify-content:center;position:relative;padding:64px 24px 96px;background:#fcfcfa;color:var(--ob-fg)}
+.ort-onboarding-dark{--ob-fg:#f4f6f2;--ob-muted:#b2bcb4;--ob-border:#414b44;--ob-panel:#202822;background:#171c19;color-scheme:dark}
+.ort-onboarding-content{width:min(100%,360px);text-align:center}
+.ort-onboarding-wide{width:min(100%,480px)}
+.ort-onboarding-mark{display:flex;justify-content:center;align-items:center;margin-bottom:26px;color:var(--ob-fg)}
+.ort-onboarding-mark svg{width:48px;height:48px}
+.ort-onboarding-mark a,.ort-onboarding-mark span{color:inherit}
+.ort-onboarding-mark>span>span{display:none}
+.ort-onboarding-title{font-size:clamp(25px,4vw,34px);font-weight:600;letter-spacing:-.035em;color:var(--ob-fg)}
+.ort-onboarding-copy{font-size:14px;line-height:1.65;max-width:420px;margin-top:12px;color:var(--ob-muted)}
+.ort-onboarding-body{margin-top:30px}
+.ort-onboarding-body form,.ort-onboarding-form{text-align:left}
+.ort-onboarding-form{background:var(--ob-panel);border-color:var(--ob-border);color:var(--ob-fg)}
+.ort-onboarding-dark input,.ort-onboarding-dark select,.ort-onboarding-dark textarea,.ort-onboarding-dark .mantine-PasswordInput-input{background:#171c19;color:var(--ob-fg);border-color:var(--ob-border)}
+.ort-onboarding-dark label,.ort-onboarding-dark .mantine-InputWrapper-description,.ort-onboarding-muted{color:var(--ob-muted)}
+.ort-onboarding-dark input::placeholder{color:#89958b}
+.ort-onboarding-dark .mantine-PasswordInput-innerInput{background:transparent}
+.ort-onboarding .mantine-Button-root{min-height:42px}
+.ort-onboarding-dark .ort-onboarding-primary{background:#cfed83;color:#141714}
+.ort-onboarding-dark .ort-onboarding-primary:hover{background:#dff3aa}
+.ort-onboarding .ort-onboarding-secondary{color:var(--ob-muted)}
+.ort-onboarding-dark .mantine-Button-root[data-disabled]{background:#242d26;color:#a0aaa3;border-color:#414b44}
+.ort-onboarding-progress{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);display:flex;gap:11px}
+.ort-onboarding-progress span{width:7px;height:7px;border-radius:100%;background:var(--ob-border)}
+.ort-onboarding-progress span[data-current=true]{background:#146447}
+.ort-onboarding-dark .ort-onboarding-progress span[data-current=true]{background:#cfed83}
+.ort-onboarding-content{animation:ort-onboarding-in 180ms ease-out both}
+@keyframes ort-onboarding-in{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none}}
+/* Claude-inspired editorial pricing surface. */
+.ort-pricing{background:#f8f7f3;color:#141714;padding:80px 24px 100px}
+.ort-pricing-inner{max-width:1120px;margin:0 auto}
+.ort-pricing-heading{font-family:Georgia,serif;font-size:clamp(44px,7vw,68px);line-height:1.05;text-align:center;letter-spacing:-.045em}
+.ort-pricing-intro{text-align:center;margin:20px auto 36px;color:#59625b;font-size:15px;max-width:540px}
+.ort-pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ort-price-plan{display:flex;flex-direction:column;min-height:400px;background:#fff;border-color:#edece7}
+.ort-price-name{font-family:Georgia,serif;font-size:26px;font-weight:500}
+.ort-price-desc{min-height:42px;color:#59625b}
+.ort-price-cta{margin:30px 0 24px;background:#141714}
+.ort-price-features{border-top:1px solid #e5e7e2;padding-top:22px}
+@media(max-width:760px){.ort-pricing-grid{grid-template-columns:1fr}.ort-pricing{padding:56px 20px}.ort-price-plan{min-height:0}}
