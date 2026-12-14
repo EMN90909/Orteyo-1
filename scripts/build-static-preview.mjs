@@ -24,8 +24,9 @@ try {
   writeFileSync(join(stage, 'next.config.mjs'), 'export default { output: "export", trailingSlash: true, images: { unoptimized: true } };\n');
   // Export the real account screens and their existing navigation.
   copy('src/app/auth');
+  for (const route of ['product','solutions','developers','security']) copy('src/app/'+route);
   execFileSync(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'build'], {
-    cwd: stage, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }
+    cwd: stage, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_STATIC_PREVIEW: '1' }
   });
   if (!existsSync(join(stage, 'out/index.html'))) throw new Error('Static export did not produce index.html');
   cpSync(join(stage, 'out'), output, { recursive: true });

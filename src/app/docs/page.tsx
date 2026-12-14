@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Bot, Check, Copy, KeyRound, Webhook } from "lucide-react";
+import { PublicHeader, PublicFooter } from "@/components/marketing/public-shell";
+import { SegmentedControl } from "@mantine/core";
 import { OrteyoLogo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -163,25 +165,7 @@ export default function DocsPage() {
 
   return (
     <div className="min-h-screen bg-[#fbfbf8] text-[#1a1d1a]">
-      <header className="border-b border-[#e5e8e0] bg-[#fbfbf8]/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-4">
-            <OrteyoLogo href="/" />
-            <Badge variant="default">API v2026-12-01</Badge>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link href="/">
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Home
-              </Button>
-            </Link>
-            <Link href="/dashboard">
-              <Button size="sm">Dashboard</Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader/>
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 space-y-12">
         <div className="flex flex-col justify-between gap-4 border-b border-[#e5e8e0] pb-8 md:flex-row md:items-end">
@@ -199,19 +183,7 @@ export default function DocsPage() {
               All POST endpoints support <code className="text-[#1a1d1a]">Idempotency-Key</code>.
             </p>
           </div>
-          <div className="flex items-center gap-1 rounded-lg border border-[#e5e8e0] bg-[#f4f5ef] p-1">
-            {(["js", "py", "curl"] as const).map((l) => (
-              <button
-                key={l}
-                onClick={() => setLang(l)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                  lang === l ? "bg-[#ffffff] text-[#1a1d1a]" : "text-[#70776f]"
-                }`}
-              >
-                {l === "js" ? "JavaScript" : l === "py" ? "Python" : "cURL"}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl aria-label="Code language" value={lang} onChange={(v)=>setLang(v as "js"|"py"|"curl")} data={[{label:"JavaScript",value:"js"},{label:"Python",value:"py"},{label:"cURL",value:"curl"}]}/>
         </div>
 
         {/* Endpoints */}
@@ -297,7 +269,7 @@ const expected = crypto
             </pre>
           </div>
         </section>
-      </main>
+      </main><PublicFooter/>
     </div>
   );
 }

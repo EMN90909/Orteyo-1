@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Accordion, ActionIcon, Button, Group, Menu, Paper, SegmentedControl } from "@mantine/core";
+import { PublicHeader, PublicFooter } from "@/components/marketing/public-shell";
 import { PricingSection } from "@/components/marketing/pricing";
 import Link from "next/link";
 import { OrteyoLogo } from "@/components/ui/logo";
@@ -58,22 +59,7 @@ export default function MarketingPage() {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#FCFCFA] text-[#1a1d1a] selection:bg-[#d9f0df] selection:text-[#17281b]">
-      <header className="ort-hero-header sticky top-0 z-40 border-b border-white/10 bg-[#141714] text-[#FCFCFA]">
-        <div className="mx-auto flex h-[76px] max-w-[1320px] items-center justify-between px-5 sm:px-8">
-          <OrteyoLogo />
-          <nav className="hidden items-center gap-8 text-[13px] font-medium text-[#C0C8C0] lg:flex">
-            <a className="transition hover:text-white" href="#product">Product</a>
-            <a className="transition hover:text-white" href="#solutions">Solutions</a>
-            <a className="transition hover:text-white" href="#developers">Developers</a>
-            <a className="transition hover:text-white" href="/pricing">Pricing</a>
-            <Link className="transition hover:text-white" href="/docs">Resources</Link>
-          </nav>
-          <div className="flex items-center gap-2 sm:gap-4"><Menu position="bottom-end" shadow="md" width={210}><Menu.Target><ActionIcon className="lg:!hidden" variant="subtle" color="gray.1" size="lg" aria-label="Open navigation"><MenuIcon size={21}/></ActionIcon></Menu.Target><Menu.Dropdown>{[["Product","#product"],["Solutions","#solutions"],["Developers","#developers"],["Pricing","/pricing"],["Documentation","/docs"],["Log in","/auth/signin"]].map(([label,href])=><Menu.Item key={href} component={Link} href={href}>{label}</Menu.Item>)}</Menu.Dropdown></Menu>
-            <Link href="/auth/signin" className="hidden px-2 py-2 text-[13px] font-medium text-[#C0C8C0] transition hover:text-white sm:inline-flex">Log in</Link>
-            <Button component={Link} href="/auth/signup" className="ort-button-lime" radius="sm" rightSection={<ArrowUpRight size={15}/>}>Get started</Button>
-          </div>
-        </div>
-      </header>
+      <PublicHeader animated/>
 
       <section className="ort-hero-drop" aria-labelledby="ort-hero-title">
         <div className="ort-hero-backdrop" aria-hidden="true">
@@ -82,21 +68,21 @@ export default function MarketingPage() {
             <path className="ort-hero-mark-check" d="m11 15 3.5 3.5L21 12" pathLength="1" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </div>
-        <div className="ort-hero-surface bg-[#141714] text-[#FCFCFA]"><div className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-14 pb-12 lg:pt-20 lg:pb-16">
+        <div className="ort-hero-surface bg-white text-[#141714]"><div className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-14 pb-12 lg:pt-24 lg:pb-16">
           <div className="ort-hero-copy grid gap-8 lg:grid-cols-[1.45fr_1fr] lg:items-end">
             <div>
               <h1 id="ort-hero-title" className="max-w-[900px] text-[clamp(3.15rem,7.4vw,7rem)] font-medium leading-[0.98] tracking-[-0.07em]">
                 <span className="ort-hero-title-line"><span>Know who is on</span></span>{" "}
                 <span className="ort-hero-title-line"><span>the other side.</span></span>
               </h1></div>
-            <div className="ort-hero-detail lg:pb-2"><p className="max-w-md text-lg leading-relaxed text-[#C0C8C0]">One infrastructure layer for verifying people, checking businesses and making informed decisions inside your product.</p><div className="mt-7 flex flex-wrap gap-3"><Button component={Link} href="/auth/signup" size="md" radius="sm" className="ort-button-lime" rightSection={<ArrowRight size={17}/>}>Get started</Button><Button component={Link} href="/docs" size="md" radius="sm" variant="outline" className="ort-button-inverse">Read the docs</Button></div></div>
+            <div className="ort-hero-detail lg:pb-2"><p className="max-w-md text-lg leading-relaxed text-[#59625B]">One infrastructure layer for verifying people, checking businesses and making informed decisions inside your product.</p><div className="mt-7 flex flex-wrap gap-3"><Button component={Link} href="/auth/signup" size="md" radius="sm" color="dark" rightSection={<ArrowRight size={17}/>}>Get started</Button><Button component={Link} href="/docs" size="md" radius="sm" variant="default">Read the docs</Button></div></div>
           </div>
-          <div className="ort-hero-workflow mt-12 overflow-hidden border-y border-white/20 text-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-6 py-4"><span className="text-sm font-medium">Verification lifecycle</span><span className="font-mono text-xs text-[#CFED83]">Illustrative workflow · sandbox</span></div>
-            <div className="grid divide-y divide-white/15 md:grid-cols-3 md:divide-x md:divide-y-0">
-              {[[FileCheck2,"01","Collect","Capture identity documents and the required customer information."],[ScanFace,"02","Evaluate","Evaluate authenticity, liveness and supported registry signals."],[Webhook,"03","Decide","Review results and return a signed event to your application."]].map(([Icon,num,label,desc])=>{const StepIcon=Icon as typeof FileCheck2;return <div key={String(num)} className="min-h-[190px] p-5 sm:p-8"><div className="flex items-center justify-between text-[#CFED83]"><span className="font-mono text-sm">{String(num)} / 03</span><StepIcon className="h-7 w-7" strokeWidth={1.5}/></div><h2 className="mt-7 text-3xl font-medium tracking-tight">{String(label)}</h2><p className="mt-3 max-w-[290px] text-sm leading-relaxed text-[#C0C8C0]">{String(desc)}</p></div>})}
+          <div className="ort-hero-workflow mt-12 overflow-hidden rounded-2xl bg-[#F4F6F1] border border-[#dce1d9] text-[#141714]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dce1d9] px-6 py-4"><span className="text-sm font-medium">Verification lifecycle</span><span className="font-mono text-xs text-[#146447]">Illustrative workflow · sandbox</span></div>
+            <div className="grid divide-y divide-[#dce1d9] md:grid-cols-3 md:divide-x md:divide-y-0">
+              {[[FileCheck2,"01","Collect","Capture identity documents and the required customer information."],[ScanFace,"02","Evaluate","Evaluate authenticity, liveness and supported registry signals."],[Webhook,"03","Decide","Review results and return a signed event to your application."]].map(([Icon,num,label,desc])=>{const StepIcon=Icon as typeof FileCheck2;return <div key={String(num)} className="min-h-[190px] p-5 sm:p-8"><div className="flex items-center justify-between text-[#146447]"><span className="font-mono text-sm">{String(num)} / 03</span><StepIcon className="h-7 w-7" strokeWidth={1.5}/></div><h2 className="mt-7 text-3xl font-medium tracking-tight">{String(label)}</h2><p className="mt-3 max-w-[290px] text-sm leading-relaxed text-[#C0C8C0]">{String(desc)}</p></div>})}
             </div>
-            <div className="flex flex-wrap justify-between gap-3 border-t border-white/15 px-6 py-4 font-mono text-xs text-[#C0C8C0]"><span>REST API / WEBHOOKS / MCP</span><span>Built around your verification flow</span></div>
+            <div className="flex flex-wrap justify-between gap-3 border-t border-[#dce1d9] px-6 py-4 font-mono text-xs text-[#C0C8C0]"><span>REST API / WEBHOOKS / MCP</span><span>Built around your verification flow</span></div>
           </div>
         </div></div>
       </section>
@@ -117,9 +103,9 @@ export default function MarketingPage() {
           </div>
           <div className="ort-feature-grid mt-14 grid md:grid-cols-3">
             {[
-              { icon: FileCheck2, tint: "bg-[#e7f2e8] text-[#458454]", title: "Know the person", body: "Read identity documents, inspect authenticity, compare faces, and check for active liveness in one auditable flow.", link: "Identity verification", href: "/docs" },
-              { icon: Building2, tint: "bg-[#f4eadb] text-[#9b7040]", title: "Know the business", body: "Match legal entities against supported registries and reuse fresh public facts with tenant-safe caching.", link: "Business verification", href: "/docs" },
-              { icon: Zap, tint: "bg-[#e9e8f5] text-[#68619a]", title: "Move with confidence", body: "Use explainable risk signals, signed webhooks, and an audit trail to keep decisions moving through your product.", link: "Explore developer tools", href: "#developers" },
+              { icon: FileCheck2, tint: "bg-[#e7f2e8] text-[#458454]", title: "Know the person", body: "Read identity documents, inspect authenticity, compare faces, and check for active liveness in one auditable flow.", link: "Identity verification", href: "/product/identity" },
+              { icon: Building2, tint: "bg-[#f4eadb] text-[#9b7040]", title: "Know the business", body: "Match legal entities against supported registries and reuse fresh public facts with tenant-safe caching.", link: "Business verification", href: "/product/business" },
+              { icon: Zap, tint: "bg-[#e9e8f5] text-[#68619a]", title: "Move with confidence", body: "Use explainable risk signals, signed webhooks, and an audit trail to keep decisions moving through your product.", link: "Explore developer tools", href: "/developers" },
             ].map(({ icon: Icon, tint, title, body, link, href }) => <Paper key={title} component="article" radius={0} shadow="none" className="ort-feature group"><Icon size={28} strokeWidth={1.5} className="text-[#146447]"/><h3 className="mt-6 text-[20px] font-medium tracking-[-0.035em]">{title}</h3><p className="mt-3 min-h-[76px] text-[13px] leading-6 text-[#59625B]">{body}</p><Link href={href} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#3e794d]">{link}<ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" /></Link></Paper>)}
           </div>
         </div>
@@ -186,19 +172,7 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      <footer className="ort-footer">
-        <div className="ort-footer-inner">
-          <div className="ort-footer-grid">
-            <div className="ort-footer-brand"><OrteyoLogo/><p>Infrastructure for identity and business verification.</p><Button component={Link} href="/auth/signup" variant="outline" className="ort-button-inverse" rightSection={<ArrowUpRight size={15}/>}>Create a workspace</Button></div>
-            {[
-              {title:"Product",links:[["Identity verification","/#product"],["Business verification","/#product"],["Verification workflows","/#solutions"],["Pricing","/pricing"]]},
-              {title:"Developers",links:[["Documentation","/docs"],["REST API","/#developers"],["Webhooks and MCP","/#developers"]]},
-              {title:"Account",links:[["Log in","/auth/signin"],["Get started","/auth/signup"]]},
-            ].map(group=><nav key={group.title} aria-label={group.title}><h3>{group.title}</h3>{group.links.map(([label,href])=><Link key={label} href={href}>{label}</Link>)}</nav>)}
-          </div>
-          <div className="ort-footer-bottom"><span>© {new Date().getFullYear()} Orteyo Infrastructure</span><Link href="/docs">Developer documentation <ArrowUpRight size={14}/></Link></div>
-        </div>
-      </footer>
+      <PublicFooter/>
     </main>
   );
 }

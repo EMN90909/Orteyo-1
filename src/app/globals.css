@@ -73,14 +73,14 @@ body {
 
 /* Hero Drop — a brand-mark intro, then the real rounded hero descends.
    CSS starts on the first painted frame; there is no hydration flash or loader timer. */
-.ort-hero-header{background:#141714}
+.ort-hero-header{background:#fff}
 .ort-hero-drop{position:relative;isolation:isolate;overflow:hidden;background:#146447;padding-bottom:clamp(40px,6vw,80px);border-radius:0 0 clamp(32px,5vw,72px) clamp(32px,5vw,72px)}
 .ort-hero-backdrop{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:min(38svh,320px);color:#cfed83;pointer-events:none}
 .ort-hero-mark{width:clamp(54px,6vw,84px);height:auto;opacity:0}
-.ort-hero-surface{position:relative;z-index:1;min-height:calc(100svh - 76px - clamp(40px,6vw,80px));overflow:hidden;border-radius:0 0 clamp(28px,4vw,64px) clamp(28px,4vw,64px);background:#141714}
+.ort-hero-surface{position:relative;z-index:1;min-height:calc(100svh - 76px - clamp(40px,6vw,80px));overflow:hidden;border-radius:0 0 clamp(28px,4vw,64px) clamp(28px,4vw,64px);background:#fff}
 .ort-hero-title-line{display:block;overflow:hidden;padding-bottom:.075em;margin-bottom:-.075em}
 .ort-hero-title-line>span{display:block}
-.ort-hero-surface :focus-visible,.ort-hero-header :focus-visible{outline-color:#cfed83;outline-offset:4px}
+.ort-hero-surface :focus-visible,.ort-hero-header :focus-visible{outline-color:#146447;outline-offset:4px}
 @media(prefers-reduced-motion:no-preference){
   .ort-hero-header{animation:ort-hero-nav-bg 1.8s linear both}
   .ort-hero-header>div{animation:ort-hero-nav-in 850ms cubic-bezier(.22,1,.36,1) 1000ms both}
@@ -99,7 +99,7 @@ body {
   .ort-hero-drop:focus-within .ort-hero-workflow,
   .ort-hero-header:focus-within,.ort-hero-header:focus-within>div{animation:none}
 }
-@keyframes ort-hero-nav-bg{0%,49%{background:#146447;border-color:transparent}100%{background:#141714;border-color:rgb(255 255 255/.1)}}
+@keyframes ort-hero-nav-bg{0%,49%{background:#146447;border-color:transparent}100%{background:#fff;border-color:#e5e7e2}}
 @keyframes ort-hero-nav-in{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 @keyframes ort-hero-mark-in{0%{opacity:0;transform:scale(.9)}12%,60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.95)}}
 @keyframes ort-hero-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -190,3 +190,32 @@ body {
 .ort-footer :focus-visible{outline-color:#cfed83}
 @media(max-width:767px){.ort-feature.mantine-Paper-root{padding:28px 0;border-right:0;border-bottom:1px solid #dce1d9}.ort-feature:last-child{border-bottom:0}.ort-footer{padding-top:44px}.ort-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;padding-bottom:40px}.ort-footer-brand{grid-column:1/-1}}
 @media(max-width:420px){.ort-footer-grid{grid-template-columns:1fr}.ort-footer-brand{grid-column:auto}}
+
+/* Shared public navigation and separate marketing pages */
+.ort-public-header{position:relative;z-index:40;border-bottom:1px solid #e5e7e2;background:#fff;color:#141714}
+.ort-public-nav{max-width:1320px;margin:auto;min-height:76px;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.ort-public-links{display:flex;align-items:center;gap:28px;font-size:14px}
+.ort-public-links a[aria-current=page]{color:#146447;font-weight:600}
+.ort-mobile-menu.mantine-ActionIcon-root{display:none}
+.ort-hero-surface{background:#fff;color:#141714}
+.ort-page{background:#fff;min-height:100vh}
+.ort-page-hero{max-width:1320px;margin:auto;padding:88px 24px 70px}
+.ort-page-hero h1{font-size:clamp(44px,6.5vw,86px);line-height:1.02;letter-spacing:-.065em;font-weight:500;max-width:900px}
+.ort-page-hero p{max-width:620px;font-size:18px;line-height:1.65;color:#59625b;margin-top:24px}
+.ort-page-content{max-width:1320px;margin:auto;padding:0 24px 88px}
+.ort-page-feature{padding:32px 0;border-top:1px solid #dce1d9}
+.ort-page-feature h2{font-size:28px;font-weight:500;letter-spacing:-.035em;margin:12px 0}
+.ort-page-feature p{color:#59625b;line-height:1.7;max-width:640px}
+.ort-page-next{background:#eef4e9;border-radius:24px;padding:32px;margin-top:24px}
+.ort-onboarding-dark{background:linear-gradient(180deg,#282d2a 0%,#191d1b 62%);--ob-fg:#f5f6f3;--ob-muted:#b4bdb5;--ob-border:#414a43;--ob-panel:#232925}
+.ort-onboarding-content{width:min(100%,340px)}
+.ort-onboarding-wide{width:min(100%,480px)}
+.ort-onboarding-mark{height:68px;width:68px;border-radius:50%;background:#146447;color:#cfed83;margin-bottom:26px;display:grid;place-items:center}
+.ort-onboarding-mark svg{width:43px;height:43px}
+.ort-onboarding-title{font-size:clamp(21px,3vw,25px);font-weight:500;letter-spacing:-.025em}
+.ort-onboarding-dark .ort-onboarding-primary{background:#cfed83;color:#141714}
+.ort-onboarding-dark .ort-onboarding-secondary{color:#b4bdb5}
+.ort-onboarding-dark .mantine-Button-root[data-variant=default]{background:#2b322d;border-color:#424b44;color:#f5f6f3}
+.ort-auth-preview{margin-top:18px;text-align:left;font-size:12px;line-height:1.5}
+@media(max-width:850px){.ort-public-links{display:none}.ort-mobile-menu.mantine-ActionIcon-root{display:inline-flex}}
+@media(max-width:480px){.ort-desktop-login.mantine-Button-root{display:none}.ort-public-nav{padding:12px 16px;gap:8px}.ort-page-hero{padding:56px 20px}.ort-page-content{padding:0 20px 56px}}

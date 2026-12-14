@@ -1,5 +1,5 @@
 "use client";
-import { Box, Stack, Title, Text, Button } from "@mantine/core";
+import { Box, Stack, Title, Text, Button, Alert } from "@mantine/core";
 import { OrteyoLogo } from "@/components/ui/logo";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -12,9 +12,9 @@ export function OnboardingScreen({title,description,children,step,total=6,light=
        <Title order={1} className="ort-onboarding-title">{title}</Title>
        {description&&<Text className="ort-onboarding-copy" component="div">{description}</Text>}
      </Stack>
-     <div className="ort-onboarding-body">{children}</div>
+     <div className="ort-onboarding-body">{children}</div>{process.env.NEXT_PUBLIC_STATIC_PREVIEW==="1"&&<Alert color="gray" variant="light" className="ort-auth-preview">Preview only. Account operations require the Orteyo server.</Alert>}
    </Box>
-   {step!==undefined&&<div className="ort-onboarding-progress" role="img" aria-label={`Step ${step+1} of ${total}`}>{Array.from({length:total},(_,i)=><span key={i} data-current={i===step}/>)}</div>}
+   {step!==undefined&&<div className="ort-onboarding-progress" role="img" aria-label={`Step ${Math.floor(step)+1} of ${total}`}>{Array.from({length:total},(_,i)=><span key={i} data-current={i===Math.floor(step)}/>)}</div>}
  </main>;
 }
 export function OnboardingLink({href,children}:{href:string;children:ReactNode}){
