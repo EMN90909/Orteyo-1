@@ -42,7 +42,7 @@ export default function SignUpPage() {
           : "Welcome to Orteyo.",
         variant: "success",
       });
-      router.push("/dashboard");
+      router.push("/dashboard/projects?new=1");
       router.refresh();
     } catch { setError("Unable to connect. Please try again."); } finally {
       setLoading(false);
@@ -65,18 +65,18 @@ export default function SignUpPage() {
           {step===0 ? <Button className="w-full" onClick={()=>setStep(1)}>Get started</Button> : <form onSubmit={handleSubmit} className="space-y-3.5">
             {step===1 ? <>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#70776f]">Full name</label>
+              <label htmlFor="signup-name" className="text-xs font-medium text-[#70776f]">Full name</label>
               <Input
-                required
+                id="signup-name" autoComplete="name" minLength={2} maxLength={80} required
                 placeholder="Wanjiku Mwangi"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#70776f]">Work email</label>
+              <label htmlFor="signup-email" className="text-xs font-medium text-[#70776f]">Work email</label>
               <Input
-                type="email"
+                id="signup-email" autoComplete="email" type="email"
                 required
                 placeholder="wanjiku@company.com"
                 value={email}
@@ -84,9 +84,9 @@ export default function SignUpPage() {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#70776f]">Password (min 8 chars)</label>
+              <label htmlFor="signup-password" className="text-xs font-medium text-[#70776f]">Password (min 8 chars)</label>
               <Input
-                type="password"
+                id="signup-password" autoComplete="new-password" maxLength={128} type="password"
                 required
                 minLength={8}
                 placeholder="••••••••"
@@ -96,16 +96,16 @@ export default function SignUpPage() {
             </div>
             </> : <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2 space-y-1">
-                <label className="text-xs font-medium text-[#70776f]">Organization name (optional)</label>
+                <label htmlFor="signup-org" className="text-xs font-medium text-[#70776f]">Organization name (optional)</label>
                 <Input
-                  placeholder="Acme Fintech Ltd"
+                  id="signup-org" minLength={2} maxLength={80} placeholder="Acme Fintech Ltd"
                   value={organizationName}
                   onChange={(e) => setOrganizationName(e.target.value)}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#70776f]">Country</label>
-                <Select value={country} onChange={(e) => setCountry(e.target.value)}>
+                <label htmlFor="signup-country" className="text-xs font-medium text-[#70776f]">Country</label>
+                <Select id="signup-country" value={country} onChange={(e) => setCountry(e.target.value)}>
                   <option value="KE">KE</option>
                   <option value="US">US</option>
                   <option value="GB">GB</option>
