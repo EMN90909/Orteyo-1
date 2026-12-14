@@ -20,7 +20,7 @@ Status meanings: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED. `IMPLEM
 | 5. Charlotte structured workflow generation | IN PROGRESS | Charlotte service/API/UI and builder | LLM credentials and workflow integration tests unavailable. |
 | 5. Workflow Builder versioning/publish | IMPLEMENTED | builder API/UI | Drag/drop and browser integration tests remain. |
 | 6. Billing and dashboard | IN PROGRESS | billing service/API/UI | Stripe credentials and webhook test fixtures needed. |
-| 7. Tests, build and deployment readiness | IN PROGRESS | Latest TypeScript check passed; 14 unit tests reported passing single-threaded; Prisma validation passed with temporary PostgreSQL URL; Render log confirms startup rejected its generated base64 encryption key | `npm run lint` prompts for missing ESLint setup; production build fails Windows `EPERM` creating `.next/server/app/api`; package registry/network unavailable; migration application and Docker unavailable. Local secret-format fix awaits approval before push/redeploy. |
+| 7. Tests, build and deployment readiness | IN PROGRESS | TypeScript passed after Docker changes; 14 unit tests previously reported passing; Prisma validation passed; Docker install failure traced to blocked Prisma/esbuild scripts and deterministic pnpm setup added | Cannot run a Docker build here (Docker absent) or package install (registry unavailable). `npm run lint` prompts for missing ESLint setup; Windows production build hit `.next` EPERM; migration application unavailable. |
 
 ## Checks performed for this update
 
@@ -32,3 +32,4 @@ Status meanings: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED. `IMPLEM
 - Production build attempted; failed with `EPERM` creating `.next/server/app/api` on Windows.
 - `git diff --check` passed after the implementation changes; only tracking-file text changed afterward.
 - No PostgreSQL migration application, external provider calls, Docker build, or credentials-based integration tests have been performed.
+- The Render Docker log showed pnpm blocked `@prisma/client`, `@prisma/engines`, `esbuild`, and `prisma` lifecycle scripts, and npm fallback failed separately. Docker build now pins pnpm and permits those exact versions only; Docker could not be run locally because the Docker CLI is absent.

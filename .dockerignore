@@ -1,0 +1,9 @@
+.git
+.next
+node_modules
+out
+coverage
+.orteyo-storage
+*.tsbuildinfo
+.env
+.env.*

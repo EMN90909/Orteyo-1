@@ -1,6 +1,7 @@
 {
   "name": "orteyo",
   "version": "1.0.0",
+  "packageManager": "pnpm@10.34.10",
   "private": true,
   "description": "Orteyo — Identity and Business Verification Infrastructure Platform",
   "scripts": {
