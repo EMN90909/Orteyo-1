@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { PricingSection } from "@/components/marketing/pricing";
 import Link from "next/link";
 import { OrteyoLogo } from "@/components/ui/logo";
@@ -55,40 +55,45 @@ const quietButtonClass =
   "inline-flex items-center justify-center gap-2 rounded-md border border-[#d9ddd6] bg-white px-6 py-3 text-sm font-medium text-[#202420] transition hover:border-[#9ba69a] hover:bg-[#f8f9f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146447] focus-visible:ring-offset-2";
 
 export default function MarketingPage() {
-  const heroRef=useRef<HTMLElement>(null);
-  const playHero=useRef<boolean|null>(null);
-  useEffect(()=>{if(playHero.current===null){try{playHero.current=!sessionStorage.getItem("orteyo-hero-drop");sessionStorage.setItem("orteyo-hero-drop","1");}catch{playHero.current=true;}}if(!playHero.current)return;const hero=heroRef.current;if(!hero||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;hero.classList.add("ort-hero-enter");const timer=window.setTimeout(()=>hero.classList.remove("ort-hero-enter"),1100);return ()=>{window.clearTimeout(timer);hero.classList.remove("ort-hero-enter");};},[]);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [language, setLanguage] = useState<keyof typeof snippets>("js");
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#FCFCFA] text-[#1a1d1a] selection:bg-[#d9f0df] selection:text-[#17281b]">
-      <header className="sticky top-0 z-40 border-b border-[#ebede8] bg-[#FCFCFA]/95 backdrop-blur-xl">
+      <header className="ort-hero-header sticky top-0 z-40 border-b border-white/10 bg-[#141714] text-[#FCFCFA]">
         <div className="mx-auto flex h-[76px] max-w-[1320px] items-center justify-between px-5 sm:px-8">
           <OrteyoLogo />
-          <nav className="hidden items-center gap-8 text-[13px] font-medium text-[#5f665f] lg:flex">
-            <a className="transition hover:text-[#161a16]" href="#product">Product</a>
-            <a className="transition hover:text-[#161a16]" href="#solutions">Solutions</a>
-            <a className="transition hover:text-[#161a16]" href="#developers">Developers</a>
-            <a className="transition hover:text-[#161a16]" href="/pricing">Pricing</a>
-            <Link className="transition hover:text-[#161a16]" href="/docs">Resources</Link>
+          <nav className="hidden items-center gap-8 text-[13px] font-medium text-[#C0C8C0] lg:flex">
+            <a className="transition hover:text-white" href="#product">Product</a>
+            <a className="transition hover:text-white" href="#solutions">Solutions</a>
+            <a className="transition hover:text-white" href="#developers">Developers</a>
+            <a className="transition hover:text-white" href="/pricing">Pricing</a>
+            <Link className="transition hover:text-white" href="/docs">Resources</Link>
           </nav>
-          <div className="flex items-center gap-2 sm:gap-4"><details className="relative lg:hidden"><summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium">Menu</summary><nav className="absolute right-0 top-full w-48 space-y-3 rounded-md border bg-white p-4 text-sm"><a className="block" href="#product">Product</a><a className="block" href="#solutions">Solutions</a><a className="block" href="#developers">Developers</a><a className="block" href="/pricing">Pricing</a><Link className="block" href="/docs">Documentation</Link><Link className="block" href="/auth/signin">Log in</Link></nav></details>
-            <Link href="/auth/signin" className="hidden px-2 py-2 text-[13px] font-medium text-[#4e554e] transition hover:text-black sm:inline-flex">Log in</Link>
-            <Link href="/auth/signup" className="rounded-md bg-[#141714] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#146447] sm:px-5 sm:text-[13px]">Get started <span className="ml-1">↗</span></Link>
+          <div className="flex items-center gap-2 sm:gap-4"><details className="relative lg:hidden"><summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium">Menu</summary><nav className="absolute right-0 top-full w-48 space-y-3 rounded-md border bg-white p-4 text-sm text-[#141714]"><a className="block" href="#product">Product</a><a className="block" href="#solutions">Solutions</a><a className="block" href="#developers">Developers</a><a className="block" href="/pricing">Pricing</a><Link className="block" href="/docs">Documentation</Link><Link className="block" href="/auth/signin">Log in</Link></nav></details>
+            <Link href="/auth/signin" className="hidden px-2 py-2 text-[13px] font-medium text-[#C0C8C0] transition hover:text-white sm:inline-flex">Log in</Link>
+            <Link href="/auth/signup" className="rounded-md bg-[#CFED83] px-4 py-2.5 text-sm font-medium text-[#141714] transition hover:bg-[#E1F5AA] sm:px-5 sm:text-[13px]">Get started <span className="ml-1">↗</span></Link>
           </div>
         </div>
       </header>
 
-      <section ref={heroRef} className="ort-hero-drop">
-        <div className="ort-hero-backdrop" aria-hidden="true"><span>Orteyo</span></div>
-        <div className="ort-hero-surface bg-[#FCFCFA]"><div className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-16 pb-16 lg:pt-24 lg:pb-24">
-          <div className="grid gap-10 lg:grid-cols-[1.45fr_1fr] lg:items-end">
-            <div><p className="mb-6 flex items-center gap-3 text-sm font-medium text-[#146447]"><span className="h-2 w-2 bg-[#146447]"/> Identity & business infrastructure</p>
-              <h1 className="max-w-[900px] text-[clamp(3.5rem,8vw,7.4rem)] font-medium leading-[0.95] tracking-[-0.075em]">Know who is on the other side.</h1></div>
-            <div className="lg:pb-2"><p className="max-w-md text-lg leading-relaxed text-[#59625B]">One infrastructure layer for verifying people, checking businesses and making informed decisions inside your product.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/auth/signup" className={buttonClass}>Get started <ArrowRight className="h-4 w-4"/></Link><Link href="/docs" className={quietButtonClass}>Read the docs</Link></div></div>
+      <section className="ort-hero-drop" aria-labelledby="ort-hero-title">
+        <div className="ort-hero-backdrop" aria-hidden="true">
+          <svg className="ort-hero-mark" viewBox="0 0 32 32" fill="none">
+            <path className="ort-hero-mark-outline" d="M16 6.5 25.5 12v8L16 25.5 6.5 20v-8L16 6.5Z" pathLength="1" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/>
+            <path className="ort-hero-mark-check" d="m11 15 3.5 3.5L21 12" pathLength="1" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </div>
+        <div className="ort-hero-surface bg-[#141714] text-[#FCFCFA]"><div className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-14 pb-12 lg:pt-20 lg:pb-16">
+          <div className="ort-hero-copy grid gap-8 lg:grid-cols-[1.45fr_1fr] lg:items-end">
+            <div><p className="mb-6 flex items-center gap-3 text-sm font-medium text-[#CFED83]"><span className="h-2 w-2 bg-[#CFED83]"/> Identity & business infrastructure</p>
+              <h1 id="ort-hero-title" className="max-w-[900px] text-[clamp(3.15rem,7.4vw,7rem)] font-medium leading-[0.98] tracking-[-0.07em]">
+                <span className="ort-hero-title-line"><span>Know who is on</span></span>{" "}
+                <span className="ort-hero-title-line"><span>the other side.</span></span>
+              </h1></div>
+            <div className="ort-hero-detail lg:pb-2"><p className="max-w-md text-lg leading-relaxed text-[#C0C8C0]">One infrastructure layer for verifying people, checking businesses and making informed decisions inside your product.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/auth/signup" className="ort-hero-primary inline-flex items-center justify-center gap-2 rounded-md bg-[#CFED83] px-6 py-3 text-sm font-medium text-[#141714] transition hover:bg-[#E1F5AA]">Get started <ArrowRight className="h-4 w-4"/></Link><Link href="/docs" className="inline-flex items-center justify-center gap-2 rounded-md border border-white/30 px-6 py-3 text-sm font-medium text-white transition hover:bg-white/10">Read the docs</Link></div></div>
           </div>
-          <div className="mt-14 overflow-hidden rounded-lg border border-[#E5E7E2] bg-[#141714] text-white">
+          <div className="ort-hero-workflow mt-12 overflow-hidden rounded-xl border border-white/15 bg-[#1E251F] text-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-6 py-4"><span className="text-sm font-medium">Verification lifecycle</span><span className="font-mono text-xs text-[#CFED83]">Illustrative workflow · sandbox</span></div>
             <div className="grid divide-y divide-white/15 md:grid-cols-3 md:divide-x md:divide-y-0">
               {[[FileCheck2,"01","Collect","Capture identity documents and the required customer information."],[ScanFace,"02","Evaluate","Evaluate authenticity, liveness and supported registry signals."],[Webhook,"03","Decide","Review results and return a signed event to your application."]].map(([Icon,num,label,desc])=>{const StepIcon=Icon as typeof FileCheck2;return <div key={String(num)} className="min-h-[220px] p-6 sm:p-9"><div className="flex items-center justify-between text-[#CFED83]"><span className="font-mono text-sm">{String(num)} / 03</span><StepIcon className="h-7 w-7" strokeWidth={1.5}/></div><h2 className="mt-10 text-3xl font-medium tracking-tight">{String(label)}</h2><p className="mt-3 max-w-[290px] text-sm leading-relaxed text-[#C0C8C0]">{String(desc)}</p></div>})}

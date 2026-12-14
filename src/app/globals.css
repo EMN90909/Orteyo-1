@@ -71,14 +71,43 @@ body {
 .ort-auth .ort-field:focus{border-color:#cfed83}
 .ort-auth .ort-button[data-variant="subtle"]{color:#cfed83}
 
-/* Hero Drop: the real hero surface enters over an emerald brand stage. */
-.ort-hero-drop{position:relative;isolation:isolate;overflow:hidden;background:#146447}
-.ort-hero-backdrop{position:absolute;inset:0;display:grid;place-items:center;color:#cfed83;font-size:clamp(48px,12vw,160px);font-weight:650;letter-spacing:-.08em;pointer-events:none}
-.ort-hero-surface{position:relative;z-index:1}
-.ort-hero-enter .ort-hero-surface{animation:ort-hero-drop 950ms cubic-bezier(.19,1,.22,1) both}
-@keyframes ort-hero-drop{0%{transform:translateY(-105%);border-radius:0 0 24px 24px}100%{transform:translateY(0);border-radius:0}}
-.ort-hero-drop:focus-within .ort-hero-surface{animation:none;transform:none}
-@media(prefers-reduced-motion:reduce){.ort-hero-enter .ort-hero-surface{animation:none}}
+/* Hero Drop — a brand-mark intro, then the real rounded hero descends.
+   CSS starts on the first painted frame; there is no hydration flash or loader timer. */
+.ort-hero-header{background:#141714}
+.ort-hero-drop{position:relative;isolation:isolate;overflow:hidden;background:#146447;padding-bottom:clamp(22px,3vw,42px)}
+.ort-hero-backdrop{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:min(38svh,320px);color:#cfed83;pointer-events:none}
+.ort-hero-mark{width:clamp(54px,6vw,84px);height:auto;opacity:0}
+.ort-hero-surface{position:relative;z-index:1;min-height:calc(100svh - 76px - clamp(22px,3vw,42px));overflow:hidden;border-radius:0 0 clamp(28px,4vw,64px) clamp(28px,4vw,64px);background:#141714}
+.ort-hero-title-line{display:block;overflow:hidden;padding-bottom:.075em;margin-bottom:-.075em}
+.ort-hero-title-line>span{display:block}
+.ort-hero-surface :focus-visible,.ort-hero-header :focus-visible{outline-color:#cfed83;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+  .ort-hero-header{animation:ort-hero-nav-bg 1s linear both}
+  .ort-hero-header>div{animation:ort-hero-nav-in 550ms cubic-bezier(.22,1,.36,1) 540ms both}
+  .ort-hero-mark{animation:ort-hero-mark-in 1s ease both}
+  .ort-hero-mark-outline{stroke-dasharray:1;animation:ort-hero-draw 440ms cubic-bezier(.33,1,.68,1) both}
+  .ort-hero-mark-check{stroke-dasharray:1;animation:ort-hero-draw 230ms ease-out 230ms both}
+  .ort-hero-surface{animation:ort-hero-drop 740ms cubic-bezier(.22,1,.36,1) 490ms both}
+  .ort-hero-title-line>span{animation:ort-hero-title-in 600ms cubic-bezier(.22,1,.36,1) 830ms both}
+  .ort-hero-title-line:nth-of-type(2)>span{animation-delay:950ms}
+  .ort-hero-copy>div:first-child>p,.ort-hero-detail{animation:ort-hero-content-in 500ms cubic-bezier(.22,1,.36,1) 1000ms both}
+  .ort-hero-workflow{animation:ort-hero-content-in 600ms cubic-bezier(.22,1,.36,1) 1050ms both}
+  /* Keyboard access skips the entrance immediately, including the real links. */
+  .ort-hero-drop:focus-within .ort-hero-surface,
+  .ort-hero-drop:focus-within .ort-hero-title-line>span,
+  .ort-hero-drop:focus-within .ort-hero-copy>div:first-child>p,
+  .ort-hero-drop:focus-within .ort-hero-detail,
+  .ort-hero-drop:focus-within .ort-hero-workflow,
+  .ort-hero-header:focus-within,.ort-hero-header:focus-within>div{animation:none}
+}
+@keyframes ort-hero-nav-bg{0%,49%{background:#146447;border-color:transparent}100%{background:#141714;border-color:rgb(255 255 255/.1)}}
+@keyframes ort-hero-nav-in{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@keyframes ort-hero-mark-in{0%{opacity:0;transform:scale(.9)}12%,60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.95)}}
+@keyframes ort-hero-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ort-hero-drop{from{transform:translateY(-101%)}to{transform:translateY(0)}}
+@keyframes ort-hero-title-in{from{transform:translateY(112%);opacity:.15}to{transform:translateY(0);opacity:1}}
+@keyframes ort-hero-content-in{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-width:640px){.ort-hero-title-line{overflow:visible}.ort-hero-title-line>span{overflow-wrap:normal}.ort-hero-backdrop{padding-top:34svh}}
 /* Linear-inspired centered onboarding; actual page surfaces, not image overlays. */
 .ort-onboarding{--ob-fg:#141714;--ob-muted:#626b63;--ob-border:#e5e7e2;--ob-panel:#fff;min-height:100dvh;display:flex;align-items:center;justify-content:center;position:relative;padding:64px 24px 96px;background:#fcfcfa;color:var(--ob-fg)}
 .ort-onboarding-dark{--ob-fg:#f4f6f2;--ob-muted:#b2bcb4;--ob-border:#414b44;--ob-panel:#202822;background:#171c19;color-scheme:dark}
