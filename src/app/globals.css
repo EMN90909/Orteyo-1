@@ -120,3 +120,18 @@ body {
 .ort-price-cta{margin:30px 0 24px;background:#141714}
 .ort-price-features{border-top:1px solid #e5e7e2;padding-top:22px}
 @media(max-width:760px){.ort-pricing-grid{grid-template-columns:1fr}.ort-pricing{padding:56px 20px}.ort-price-plan{min-height:0}}
+
+/* Settings is a compact, two-pane application dialog. */
+.ort-settings-modal{overflow:hidden;border:1px solid #e5e7e2;border-radius:10px}
+.ort-settings-header{padding:14px 20px;border-bottom:1px solid #e5e7e2;min-height:52px}
+.ort-settings-header .mantine-Modal-title{font-size:15px;font-weight:600}
+.ort-settings-grid{display:grid;grid-template-columns:205px minmax(0,1fr);height:min(650px,calc(100dvh - 125px));min-height:300px}
+.ort-settings-nav{border-right:1px solid #e5e7e2;background:#fafbf9;padding:16px;overflow-y:auto}
+.ort-settings-nav .mantine-NavLink-root{border-radius:5px;font-size:13px;padding:8px 10px}
+.ort-settings-nav .mantine-NavLink-root[data-active]{background:#e9efe8;color:#146447}
+.ort-settings-main{min-width:0;height:100%;background:white}
+.ort-setting-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,220px);gap:22px;align-items:center;padding:17px 0;border-bottom:1px solid #eceee9}
+.ort-setting-control{min-width:0}
+.ort-setting-control button{max-width:100%;white-space:normal}
+@media(max-width:620px){.ort-settings-grid{display:flex;flex-direction:column;height:calc(100dvh - 125px);min-height:0}.ort-settings-nav{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;max-height:180px;overflow:auto;border-right:0;border-bottom:1px solid #e5e7e2;padding:10px}.ort-settings-nav>.mantine-Text-root{display:none}.ort-settings-nav>.mantine-TextInput-root{width:100%}.ort-settings-nav .mantine-NavLink-root{width:auto;flex-shrink:0}.ort-settings-main{flex:1;min-height:0}.ort-setting-row{grid-template-columns:1fr;gap:10px}.ort-settings-header{padding:12px 16px}}
+@media(prefers-reduced-motion:reduce){.ort-onboarding-content{animation:none}}
