@@ -211,6 +211,8 @@ export function DashboardShell({
     </div>
   );
 
+  if (pathname === "/dashboard/connect-github" && activeProject) return <>{children}</>;
+
   return (
     <div className="flex min-h-screen bg-[#FCFCFA] text-[#141714]">
       {/* Desktop Sidebar */}
