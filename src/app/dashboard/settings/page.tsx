@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import {useRouter} from "next/navigation";
 import { Shield, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Skeleton } from "@/components/ui/empty-state";
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const router=useRouter();
   const [loading, setLoading] = useState(true);
   const [org, setOrg] = useState({
     name: "",
@@ -85,7 +87,7 @@ export default function SettingsPage() {
     if (res.ok) {
       toast({ title: "New organization created", variant: "success" });
       setNewOrgName("");
-      window.location.reload();
+      router.refresh(); load();
     }
   };
 
@@ -107,15 +109,16 @@ export default function SettingsPage() {
   if (loading) return <Skeleton className="h-64 w-full" />;
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-8 md:grid-cols-[180px_minmax(0,1fr)]">
+      <nav aria-label="Settings sections" className="flex flex-wrap gap-2 md:sticky md:top-24 md:self-start md:flex-col"><h2 className="w-full text-sm font-semibold mb-2">Settings</h2>{[["general","General"],["accounts","Organizations & account"],["audit","Audit log"],["danger","Account deletion"]].map(([id,label])=><a key={id} className="rounded-md px-3 py-2 text-sm hover:bg-[#F4F5F2]" href={"#"+id}>{label}</a>)}</nav><div className="space-y-8 min-w-0">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Organization & Security Settings</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Organization & Security Settings</h1>
         <p className="text-xs text-[#70776f]">
           Manage data retention, intelligent cache TTL, environment defaults, and audit logs.
         </p>
       </div>
 
-      <Card>
+      <Card id="general" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>General & Data Protection Policies</CardTitle>
           <CardDescription>
@@ -172,7 +175,7 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div id="accounts" className="scroll-mt-24 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Create Additional Organization</CardTitle>
@@ -210,7 +213,7 @@ export default function SettingsPage() {
         </Card>
       </div>
 
-      <Card>
+      <Card id="audit" className="scroll-mt-24">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-[#756ca0]" />
@@ -235,7 +238,7 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-[#c64843]/40">
+      <Card id="danger" className="scroll-mt-24 border-[#c64843]/40">
         <CardHeader>
           <CardTitle className="text-[#c64843]">Account Deletion</CardTitle>
           <CardDescription>
@@ -259,6 +262,6 @@ export default function SettingsPage() {
           </Button>
         </CardContent>
       </Card>
-    </div>
+    </div></div>
   );
 }
