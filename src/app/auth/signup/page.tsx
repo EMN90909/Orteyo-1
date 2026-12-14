@@ -18,19 +18,21 @@ export default function SignUpPage() {
   const [organizationName, setOrganizationName] = useState("");
   const [country, setCountry] = useState("KE");
   const [loading, setLoading] = useState(false);
+  const [step,setStep] = useState(0);
+  const [error,setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault(); if(step===1){setStep(2);return;} setError("");
     setLoading(true);
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, organizationName, country }),
+        body: JSON.stringify({ name, email, password, organizationName: organizationName.trim() || undefined, country }),
       });
       const data = await res.json();
       if (!res.ok) {
-        toast({ title: "Signup failed", description: data.error, variant: "error" });
+        setError(data.error || "Could not create account.");
         return;
       }
       toast({
@@ -42,25 +44,26 @@ export default function SignUpPage() {
       });
       router.push("/dashboard");
       router.refresh();
-    } finally {
+    } catch { setError("Unable to connect. Please try again."); } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fbfbf8] px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center ort-auth px-4 py-12">
       <div className="mb-8">
         <OrteyoLogo href="/" />
       </div>
-      <Card className="w-full max-w-md">
+      <Card className="auth-panel">
         <CardHeader>
-          <CardTitle className="text-lg">Create your Orteyo account</CardTitle>
+          <CardTitle className="text-lg">{["Welcome to Orteyo.","Create your account.","Create a workspace."][step]}</CardTitle>
           <CardDescription>
-            Create your account, then set up your first application project.
+            {["Build verification into products people trust.","Use your work email to get started.","A workspace keeps your team and projects together."][step]}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-3.5">
+          {step===0 ? <Button className="w-full" onClick={()=>setStep(1)}>Get started</Button> : <form onSubmit={handleSubmit} className="space-y-3.5">
+            {step===1 ? <>
             <div className="space-y-1">
               <label className="text-xs font-medium text-[#70776f]">Full name</label>
               <Input
@@ -91,7 +94,7 @@ export default function SignUpPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            </> : <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2 space-y-1">
                 <label className="text-xs font-medium text-[#70776f]">Organization name (optional)</label>
                 <Input
@@ -112,10 +115,13 @@ export default function SignUpPage() {
                 </Select>
               </div>
             </div>
+            }
+            {error && <p role="alert" className="auth-error">{error}</p>}
             <Button type="submit" className="w-full mt-2" loading={loading}>
-              Create account
-            </Button>
-          </form>
+              {step===1 ? "Continue" : "Create workspace"}
+            </Button><Button type="button" variant="ghost" className="w-full" disabled={loading} onClick={()=>setStep(step-1)}>Back</Button>
+          </form>}
+          <div className="mt-8 flex justify-center gap-2" aria-label={`Step ${step+1} of 3`}>{[0,1,2].map(n=><span key={n} className={`h-2 w-2 rounded-full ${n===step?"bg-[#CFED83]":"bg-[#465049]"}`}/>)}</div>
           <p className="mt-5 text-center text-xs text-[#70776f]">
             Already have an account?{" "}
             <Link href="/auth/signin" className="text-[#4a8f5a] hover:underline">
