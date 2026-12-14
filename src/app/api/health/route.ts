@@ -14,7 +14,7 @@ export async function GET() {
       {
         status: "degraded",
         database: "error",
-        error: err instanceof Error ? err.message : "Database unreachable",
+        error: "Database unreachable",
         timestamp: new Date().toISOString(),
       },
       { status: 503 }
