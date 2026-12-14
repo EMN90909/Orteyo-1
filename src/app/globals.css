@@ -232,3 +232,11 @@ body {
 .ort-settings-nav .mantine-NavLink-root[data-active]{background:#e8ebe7;color:#141714}
 .ort-setting-row{padding:14px 0;border-bottom-color:#f0f1ee}
 @media(max-width:620px){.ort-settings-grid{height:calc(100dvh - 125px)}.ort-settings-nav{padding:10px}}
+
+/* Settings reference: sidebar search and content share one top edge; close at top right. */
+.ort-settings-modal{position:relative}
+.ort-settings-header{position:absolute;inset:8px 8px auto auto;min-height:0;padding:0;border:0;background:transparent;z-index:5}
+.ort-settings-header .mantine-Modal-title{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ort-settings-header .mantine-Modal-close{margin:0;color:#59625b}
+.ort-settings-main .mantine-ScrollArea-viewport>div>div{padding-right:36px}
+@media(max-width:620px){.ort-settings-nav>.mantine-TextInput-root{width:calc(100% - 38px)}}
