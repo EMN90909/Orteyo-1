@@ -219,3 +219,16 @@ body {
 .ort-auth-preview{margin-top:18px;text-align:left;font-size:12px;line-height:1.5}
 @media(max-width:850px){.ort-public-links{display:none}.ort-mobile-menu.mantine-ActionIcon-root{display:inline-flex}}
 @media(max-width:480px){.ort-desktop-login.mantine-Button-root{display:none}.ort-public-nav{padding:12px 16px;gap:8px}.ort-page-hero{padding:56px 20px}.ort-page-content{padding:0 20px 56px}}
+
+/* Project-first navigation and operational overview */
+.ort-project-nav-link{border-radius:6px;margin-bottom:3px;font-size:14px;min-height:38px}
+.ort-project-nav-link[data-active]{background:#e5eee7;color:#146447;font-weight:600}
+.ort-overview-table th,.ort-overview-table td{padding:12px 16px;border-bottom:1px solid #e5e7e2;white-space:nowrap}
+.ort-overview-table th{color:#59625b;font-weight:500;background:#fafbf9}
+.ort-overview-table tbody tr:last-child td{border-bottom:0}
+.ort-settings-grid{grid-template-columns:184px minmax(0,1fr);height:min(590px,calc(100dvh - 105px))}
+.ort-settings-nav{background:#fafafa;padding:12px}
+.ort-settings-nav .mantine-NavLink-root{font-size:13px;padding:7px 9px}
+.ort-settings-nav .mantine-NavLink-root[data-active]{background:#e8ebe7;color:#141714}
+.ort-setting-row{padding:14px 0;border-bottom-color:#f0f1ee}
+@media(max-width:620px){.ort-settings-grid{height:calc(100dvh - 125px)}.ort-settings-nav{padding:10px}}
