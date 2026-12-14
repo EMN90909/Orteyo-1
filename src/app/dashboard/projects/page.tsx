@@ -1,63 +1,37 @@
 "use client";
+import {useEffect,useState} from "react";
+import {useRouter,useSearchParams} from "next/navigation";
+import {Button,Paper,TextInput,Textarea,NativeSelect,Modal,Stack,Group,Text,Title,Alert,Skeleton,UnstyledButton} from "@mantine/core";
+import {ArrowUpRight,Plus,FolderOpen} from "lucide-react";
+import {OrteyoLogo} from "@/components/ui/logo";
+type Project={id:string;name:string;slug:string;description:string|null;updatedAt:string;organization:{id:string;name:string}};
+type Membership={organizationId:string;organizationName:string;role:string};
 
-import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight, Boxes, Plus, Sparkles, Workflow } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
-
-type Project = { id: string; name: string; slug: string; description: string | null; updatedAt: string; organization: { id: string; name: string }; integrations: { providerSlug: string; status: string }[] };
-
-export default function ProjectsPage() {
-  const router = useRouter();
-  const params = useSearchParams();
-  const { toast } = useToast();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [orgs, setOrgs] = useState<{ organizationId: string; organizationName: string }[]>([]);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [organizationId, setOrganizationId] = useState("");
-  const [collaborators, setCollaborators] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [showForm, setShowForm] = useState(params.get("new") === "1");
-  const [loading, setLoading] = useState(true);
-  const [error,setError]=useState("");
-
-  useEffect(() => {
-    Promise.all([fetch("/api/projects").then((r) => {if(!r.ok)throw new Error("Projects unavailable");return r.json();}), fetch("/api/organizations").then((r) => {if(!r.ok)throw new Error("Organizations unavailable");return r.json();})])
-      .then(([p, o]) => { setProjects(p.projects ?? []); const list = o.memberships ?? []; setOrgs(list); setOrganizationId(o.activeOrganization?.id ?? list[0]?.organizationId ?? ""); })
-      .catch(()=>setError("Unable to load workspace projects. Refresh to try again."))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const createProject = async (event: React.FormEvent) => {
-    event.preventDefault(); setCreating(true);
-    try {
-      const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description, organizationId, collaborators: collaborators.split(/[\n,;]/).map((v) => v.trim()).filter(Boolean) }) });
-      const data = await res.json();
-      if (!res.ok) { toast({ title: "Could not create project", description: data.error, variant: "error" }); return; }
-      router.push("/dashboard/connect-github"); router.refresh();
-    } catch {toast({title:"Unable to connect",variant:"error"});} finally { setCreating(false); }
-  };
-
-  const openProject = async (projectId: string) => {
-    const res=await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "switch", projectId }) }).catch(()=>null); if(!res?.ok){toast({title:"Unable to open project",variant:"error"});return;}
-    router.push("/dashboard"); router.refresh();
-  };
-
-  return <div className="space-y-6">
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs uppercase tracking-widest text-[#756ca0]">Workspace</p><h1 className="mt-1 text-2xl font-semibold">Projects</h1><p className="mt-1 text-sm text-[#70776f]">Each project has its own workflows, credentials, integrations, and activity.</p></div><Button onClick={() => setShowForm(!showForm)}><Plus className="h-4 w-4"/>New project</Button></div>
-    {showForm && <Card><CardHeader><CardTitle>Create your first project</CardTitle><CardDescription>Projects are where you build, configure, and manage identity verification for your applications.</CardDescription></CardHeader><CardContent><form onSubmit={createProject} className="grid gap-4 max-w-xl mx-auto">
-      <label className="space-y-1 text-xs">Project name<Input required minLength={2} maxLength={80} placeholder="Acme Marketplace" value={name} onChange={(e) => setName(e.target.value)}/></label>
-      <label className="space-y-1 text-xs">Organization<select required value={organizationId} onChange={(e) => setOrganizationId(e.target.value)} className="mt-1 w-full rounded-lg border border-[#e5e8e0] bg-white p-2.5 text-sm">{orgs.map((o) => <option key={o.organizationId} value={o.organizationId}>{o.organizationName}</option>)}</select></label>
-      <label className="space-y-1 text-xs ">Description (optional)<Input maxLength={300} placeholder="Identity verification for marketplace buyers and sellers" value={description} onChange={(e) => setDescription(e.target.value)}/></label>
-      <label className="space-y-1 text-xs ">Add collaborators by email (optional)<textarea rows={2} placeholder="alex@example.com, sam@example.com" value={collaborators} onChange={(e) => setCollaborators(e.target.value)} className="mt-1 w-full rounded-lg border border-[#e5e8e0] bg-white p-2.5 text-sm"/><span className="block text-[11px] text-[#70776f]">Collaborators who are already organization members are added now. You can invite other people later from team settings.</span></label>
-      <div className="flex gap-2 "><Button type="submit" loading={creating}>Create project</Button><Button type="button" variant="ghost" onClick={() => setShowForm(false)}>Cancel</Button></div>
-    </form></CardContent></Card>}
-    {error ? <p role="alert" className="border rounded-lg p-5 text-sm">{error}</p> : loading ? <div className="py-16 text-center text-sm text-[#70776f]">Loading projects…</div> : projects.length === 0 ? <Card><CardContent className="flex flex-col items-center py-16 text-center"><Boxes className="h-9 w-9 text-[#756ca0]"/><h2 className="mt-4 text-lg font-semibold">Create your first project</h2><p className="mt-2 max-w-md text-sm text-[#70776f]">Start with an application, then build a verification experience with Charlotte AI or the visual workflow editor.</p><Button className="mt-5" onClick={() => setShowForm(true)}>Create your first project</Button></CardContent></Card> : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{projects.map((p) => <Card key={p.id} className="cursor-pointer transition hover:border-[#756ca0]/50" onClick={() => openProject(p.id)}><CardHeader><div className="flex justify-between gap-3"><div><CardTitle>{p.name}</CardTitle><CardDescription className="mt-1">{p.organization.name}</CardDescription></div><ArrowRight className="h-4 w-4 text-[#70776f]"/></div></CardHeader><CardContent><p className="text-xs text-[#70776f]">Project ID <code className="text-[#1a1d1a]">{p.slug}</code></p>{p.description && <p className="mt-3 line-clamp-2 text-sm">{p.description}</p>}<div className="mt-4 flex flex-wrap gap-2">{p.integrations.filter((i) => i.status === "CONNECTED").map((i) => <span key={i.providerSlug} className="rounded-full border px-2 py-1 text-[10px]">{i.providerSlug}</span>)}{!p.integrations.some((i) => i.status === "CONNECTED") && <span className="text-xs text-[#70776f]">No integrations yet</span>}</div></CardContent></Card>)}</div>}
-    <div className="flex flex-wrap gap-3"><Link href="/dashboard/build-choice"><Button variant="secondary"><Sparkles className="h-4 w-4"/>Build options</Button></Link><Link href="/dashboard/builder"><Button variant="ghost"><Workflow className="h-4 w-4"/>Workflow Builder</Button></Link></div>
-  </div>;
+export default function ProjectsPage(){
+ const router=useRouter(),params=useSearchParams();
+ const [projects,setProjects]=useState<Project[]>([]),[orgs,setOrgs]=useState<Membership[]>([]),[orgId,setOrgId]=useState(""),[name,setName]=useState(""),[description,setDescription]=useState(""),[collaborators,setCollaborators]=useState("");
+ const [open,setOpen]=useState(params.get("new")==="1"),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[opening,setOpening]=useState(""),[error,setError]=useState(""),[formError,setFormError]=useState(""),[retry,setRetry]=useState(0);
+ useEffect(()=>{const controller=new AbortController();setLoading(true);setError("");
+  const get=async(url:string)=>{const r=await fetch(url,{signal:controller.signal});const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to load projects");return d;};
+  Promise.all([get("/api/projects"),get("/api/organizations")]).then(([p,o])=>{
+    const list:Membership[]=(o.memberships||[]).filter((m:Membership)=>["OWNER","ADMIN","DEVELOPER"].includes(m.role));
+    setProjects(p.projects||[]);setOrgs(list);setOrgId(list.find(m=>m.organizationId===o.activeOrganization?.id)?.organizationId||list[0]?.organizationId||"");
+  }).catch(e=>{if(!controller.signal.aborted)setError(e.message||"Could not load projects");}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+  return()=>controller.abort();
+ },[retry]);
+ async function post(body:object){const r=await fetch("/api/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;}
+ async function selectProject(id:string){if(opening||busy)return;setOpening(id);setError("");try{await post({action:"switch",projectId:id});router.push("/dashboard");router.refresh();}catch(e){setError(e instanceof Error?e.message:"Unable to open project");setOpening("");}}
+ async function createProject(e:React.FormEvent){e.preventDefault();setBusy(true);setFormError("");try{await post({name,description,organizationId:orgId,collaborators:collaborators.split(/[\n,;]/).map(v=>v.trim()).filter(Boolean)});setOpen(false);router.push("/dashboard");router.refresh();}catch(e){setFormError(e instanceof Error?e.message:"Unable to create project");}finally{setBusy(false);}}
+ const showCreate=()=>{setFormError("");setOpen(true);};
+ return <main className="min-h-dvh bg-[#FCFCFA] text-[#141714]">
+  <div className="mx-auto max-w-[1100px] px-5 py-8 sm:px-10">
+   <OrteyoLogo href="/dashboard/projects"/>
+   <div className="mt-16 mb-8 flex flex-wrap items-end justify-between gap-4"><div><Title order={1} fw={600} className="tracking-tight">Projects</Title><Text c="dimmed" size="sm" mt={6}>Select an application to manage its verification workspace.</Text></div>{!loading&&projects.length>0&&orgs.length>0&&<Button leftSection={<Plus size={17}/>} onClick={showCreate} disabled={!!opening}>Create project</Button>}</div>
+   {error&&<Alert color="red" role="alert" mb="md">{error} <Button variant="subtle" size="xs" onClick={()=>setRetry(v=>v+1)}>Retry</Button></Alert>}
+   {loading?<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0,1,2].map(i=><Skeleton key={i} height={148}/>)}</div>:projects.length===0&&!error?<div className="flex min-h-[48vh] flex-col items-center justify-center text-center"><FolderOpen size={34} strokeWidth={1.4} color="#59625B"/><Title order={2} size="h3" mt="lg">Create your first project</Title><Text size="sm" c="dimmed" maw={380} mt="xs">Your workflows, verification records and developer credentials will live here.</Text>{orgs.length?<Button mt="xl" leftSection={<Plus size={17}/>} onClick={showCreate}>Create project</Button>:<Text mt="lg" size="sm">Ask an organization administrator for project access.</Text>}</div>:<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{projects.map(project=><UnstyledButton key={project.id} onClick={()=>selectProject(project.id)} disabled={!!opening||busy} aria-label={"Open "+project.name} className="rounded-lg text-left focus-visible:outline-[#146447]"><Paper withBorder radius="md" p="lg" className="h-full min-h-[150px] transition hover:border-[#146447]"><Group justify="space-between" wrap="nowrap" align="flex-start"><div className="min-w-0"><Text fw={600} truncate>{project.name}</Text><Text size="xs" c="dimmed" mt={4}>{project.organization.name}</Text></div><ArrowUpRight size={18} className="shrink-0 text-[#59625B]"/></Group><Text size="sm" mt="lg" lineClamp={2} c="dimmed">{project.description||project.slug}</Text><Text size="xs" mt="md" c="dimmed">{opening===project.id?"Opening…":"Open project"}</Text></Paper></UnstyledButton>)}</div>}
+  </div>
+  <Modal opened={open&&!loading&&orgs.length>0} onClose={()=>{if(!busy)setOpen(false);}} title="Create project" centered size="md" closeOnEscape={!busy} closeOnClickOutside={!busy}>
+   <form onSubmit={createProject}><Stack gap="md"><TextInput label="Project name" required minLength={2} maxLength={80} value={name} onChange={e=>setName(e.currentTarget.value)} placeholder="Acme Marketplace"/><NativeSelect label="Organization" required data={orgs.map(o=>({value:o.organizationId,label:o.organizationName}))} value={orgId} onChange={e=>setOrgId(e.currentTarget.value)}/><Textarea label="Description (optional)" maxLength={300} value={description} onChange={e=>setDescription(e.currentTarget.value)}/><Textarea label="Collaborators (optional)" description="Separate email addresses with commas." value={collaborators} onChange={e=>setCollaborators(e.currentTarget.value)}/>{formError&&<Alert color="red" role="alert">{formError}</Alert>}<Group justify="flex-end"><Button type="button" variant="default" disabled={busy} onClick={()=>setOpen(false)}>Cancel</Button><Button type="submit" loading={busy}>Create project</Button></Group></Stack></form>
+  </Modal>
+ </main>;
 }
