@@ -1,3 +1,6 @@
+@layer theme, base, mantine, components, utilities;
+@import "@mantine/core/styles.layer.css";
+@import "@mantine/notifications/styles.layer.css";
 @import "tailwindcss";
 
 :root {
@@ -45,3 +48,90 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #b9c2b8;
 }
+
+/* Orteyo design system */
+:root{--bg-primary:#FCFCFA;--bg-secondary:#F4F5F2;--bg-card:#fff;--accent-primary:#146447;--accent-secondary:#146447;--text-primary:#141714;--text-secondary:#59625B;--border-subtle:#E5E7E2;--ort-lime:#CFED83}
+:focus-visible{outline:2px solid #146447;outline-offset:3px}
+.ort-auth{background:#171c19;color:#f5f7f3;color-scheme:dark}
+.ort-auth .auth-panel{width:100%;max-width:400px;box-shadow:none;border:0;background:transparent;color:inherit;text-align:center}
+.ort-auth .auth-panel h3{color:#f5f7f3;font-size:30px;letter-spacing:-.04em;line-height:1.2;font-weight:600}
+.ort-auth .auth-panel p,.ort-auth label{color:#b8c2ba;font-size:14px;line-height:1.6}
+.ort-auth form{text-align:left;margin-top:16px}
+.ort-auth input,.ort-auth select{background:#222a24;color:#f5f7f3;border:1px solid #465049;min-height:44px;border-radius:6px}
+.ort-auth a{color:#cfed83}.ort-auth button[type=submit]{background:#cfed83;color:#141714;border:0;min-height:44px;border-radius:6px}
+.ort-auth .auth-error{color:#ffb5ac;font-size:14px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Shared Mantine components retain Orteyo's existing design tokens. */
+.ort-card{border-color:var(--border-subtle)}
+.ort-field{border-color:var(--border-subtle);background:var(--bg-card);color:var(--text-primary)}
+.ort-field:focus,.ort-field:focus-within{border-color:var(--accent-primary)}
+.ort-button[data-variant="default"]{border-color:var(--border-subtle)}
+.ort-auth .ort-field{background:#222a24;color:#f5f7f3;border-color:#465049}
+.ort-auth .ort-field:focus{border-color:#cfed83}
+.ort-auth .ort-button[data-variant="subtle"]{color:#cfed83}
+
+/* Hero Drop: the real hero surface enters over an emerald brand stage. */
+.ort-hero-drop{position:relative;isolation:isolate;overflow:hidden;background:#146447}
+.ort-hero-backdrop{position:absolute;inset:0;display:grid;place-items:center;color:#cfed83;font-size:clamp(48px,12vw,160px);font-weight:650;letter-spacing:-.08em;pointer-events:none}
+.ort-hero-surface{position:relative;z-index:1}
+.ort-hero-enter .ort-hero-surface{animation:ort-hero-drop 950ms cubic-bezier(.19,1,.22,1) both}
+@keyframes ort-hero-drop{0%{transform:translateY(-105%);border-radius:0 0 24px 24px}100%{transform:translateY(0);border-radius:0}}
+.ort-hero-drop:focus-within .ort-hero-surface{animation:none;transform:none}
+@media(prefers-reduced-motion:reduce){.ort-hero-enter .ort-hero-surface{animation:none}}
+/* Linear-inspired centered onboarding; actual page surfaces, not image overlays. */
+.ort-onboarding{--ob-fg:#141714;--ob-muted:#626b63;--ob-border:#e5e7e2;--ob-panel:#fff;min-height:100dvh;display:flex;align-items:center;justify-content:center;position:relative;padding:64px 24px 96px;background:#fcfcfa;color:var(--ob-fg)}
+.ort-onboarding-dark{--ob-fg:#f4f6f2;--ob-muted:#b2bcb4;--ob-border:#414b44;--ob-panel:#202822;background:#171c19;color-scheme:dark}
+.ort-onboarding-content{width:min(100%,360px);text-align:center}
+.ort-onboarding-wide{width:min(100%,480px)}
+.ort-onboarding-mark{display:flex;justify-content:center;align-items:center;margin-bottom:26px;color:var(--ob-fg)}
+.ort-onboarding-mark svg{width:48px;height:48px}
+.ort-onboarding-mark a,.ort-onboarding-mark span{color:inherit}
+.ort-onboarding-mark>span>span{display:none}
+.ort-onboarding-title{font-size:clamp(25px,4vw,34px);font-weight:600;letter-spacing:-.035em;color:var(--ob-fg)}
+.ort-onboarding-copy{font-size:14px;line-height:1.65;max-width:420px;margin-top:12px;color:var(--ob-muted)}
+.ort-onboarding-body{margin-top:30px}
+.ort-onboarding-body form,.ort-onboarding-form{text-align:left}
+.ort-onboarding-form{background:var(--ob-panel);border-color:var(--ob-border);color:var(--ob-fg)}
+.ort-onboarding-dark input,.ort-onboarding-dark select,.ort-onboarding-dark textarea,.ort-onboarding-dark .mantine-PasswordInput-input{background:#171c19;color:var(--ob-fg);border-color:var(--ob-border)}
+.ort-onboarding-dark label,.ort-onboarding-dark .mantine-InputWrapper-description,.ort-onboarding-muted{color:var(--ob-muted)}
+.ort-onboarding-dark input::placeholder{color:#89958b}
+.ort-onboarding-dark .mantine-PasswordInput-innerInput{background:transparent}
+.ort-onboarding .mantine-Button-root{min-height:42px}
+.ort-onboarding-dark .ort-onboarding-primary{background:#cfed83;color:#141714}
+.ort-onboarding-dark .ort-onboarding-primary:hover{background:#dff3aa}
+.ort-onboarding .ort-onboarding-secondary{color:var(--ob-muted)}
+.ort-onboarding-dark .mantine-Button-root[data-disabled]{background:#242d26;color:#a0aaa3;border-color:#414b44}
+.ort-onboarding-progress{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);display:flex;gap:11px}
+.ort-onboarding-progress span{width:7px;height:7px;border-radius:100%;background:var(--ob-border)}
+.ort-onboarding-progress span[data-current=true]{background:#146447}
+.ort-onboarding-dark .ort-onboarding-progress span[data-current=true]{background:#cfed83}
+.ort-onboarding-content{animation:ort-onboarding-in 180ms ease-out both}
+@keyframes ort-onboarding-in{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none}}
+/* Claude-inspired editorial pricing surface. */
+.ort-pricing{background:#f8f7f3;color:#141714;padding:80px 24px 100px}
+.ort-pricing-inner{max-width:1120px;margin:0 auto}
+.ort-pricing-heading{font-family:Georgia,serif;font-size:clamp(44px,7vw,68px);line-height:1.05;text-align:center;letter-spacing:-.045em}
+.ort-pricing-intro{text-align:center;margin:20px auto 36px;color:#59625b;font-size:15px;max-width:540px}
+.ort-pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ort-price-plan{display:flex;flex-direction:column;min-height:400px;background:#fff;border-color:#edece7}
+.ort-price-name{font-family:Georgia,serif;font-size:26px;font-weight:500}
+.ort-price-desc{min-height:42px;color:#59625b}
+.ort-price-cta{margin:30px 0 24px;background:#141714}
+.ort-price-features{border-top:1px solid #e5e7e2;padding-top:22px}
+@media(max-width:760px){.ort-pricing-grid{grid-template-columns:1fr}.ort-pricing{padding:56px 20px}.ort-price-plan{min-height:0}}
+
+/* Settings is a compact, two-pane application dialog. */
+.ort-settings-modal{overflow:hidden;border:1px solid #e5e7e2;border-radius:10px}
+.ort-settings-header{padding:14px 20px;border-bottom:1px solid #e5e7e2;min-height:52px}
+.ort-settings-header .mantine-Modal-title{font-size:15px;font-weight:600}
+.ort-settings-grid{display:grid;grid-template-columns:205px minmax(0,1fr);height:min(650px,calc(100dvh - 125px));min-height:300px}
+.ort-settings-nav{border-right:1px solid #e5e7e2;background:#fafbf9;padding:16px;overflow-y:auto}
+.ort-settings-nav .mantine-NavLink-root{border-radius:5px;font-size:13px;padding:8px 10px}
+.ort-settings-nav .mantine-NavLink-root[data-active]{background:#e9efe8;color:#146447}
+.ort-settings-main{min-width:0;height:100%;background:white}
+.ort-setting-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,220px);gap:22px;align-items:center;padding:17px 0;border-bottom:1px solid #eceee9}
+.ort-setting-control{min-width:0}
+.ort-setting-control button{max-width:100%;white-space:normal}
+@media(max-width:620px){.ort-settings-grid{display:flex;flex-direction:column;height:calc(100dvh - 125px);min-height:0}.ort-settings-nav{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;max-height:180px;overflow:auto;border-right:0;border-bottom:1px solid #e5e7e2;padding:10px}.ort-settings-nav>.mantine-Text-root{display:none}.ort-settings-nav>.mantine-TextInput-root{width:100%}.ort-settings-nav .mantine-NavLink-root{width:auto;flex-shrink:0}.ort-settings-main{flex:1;min-height:0}.ort-setting-row{grid-template-columns:1fr;gap:10px}.ort-settings-header{padding:12px 16px}}
+@media(prefers-reduced-motion:reduce){.ort-onboarding-content{animation:none}}

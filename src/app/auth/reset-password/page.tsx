@@ -18,10 +18,7 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     const resetToken = new URLSearchParams(window.location.search).get("token");
-    if (resetToken) {
-      setToken(resetToken);
-      setStep("confirm");
-    }
+    if (resetToken) { setToken(resetToken); setStep("confirm"); }
   }, []);
 
   const requestReset = async (e: React.FormEvent) => {
@@ -34,20 +31,17 @@ export default function ResetPasswordPage() {
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        toast({ title: "Could not request reset", description: data.error, variant: "error" });
-        return;
-      }
+      if (!res.ok) { toast({title:"Reset failed",description:data.error,variant:"error"}); return; }
       if (data.devResetToken) setToken(data.devResetToken);
       toast({
         title: "Reset request accepted",
         description: data.devResetToken
-          ? `Dev token pre-filled: ${data.devResetToken}`
-          : data.message,
+          ? "Development reset token pre-filled."
+          : data.message || "If the account exists and email delivery is configured, reset instructions will be sent.",
         variant: "info",
       });
       setStep("confirm");
-    } finally {
+    } catch { toast({title:"Unable to connect",description:"Please try again.",variant:"error"}); } finally {
       setLoading(false);
     }
   };
@@ -67,17 +61,17 @@ export default function ResetPasswordPage() {
         return;
       }
       toast({ title: "Password updated", description: "You can now sign in.", variant: "success" });
-    } finally {
+    } catch { toast({title:"Unable to connect",description:"Please try again.",variant:"error"}); } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fbfbf8] px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center ort-auth px-4 py-12">
       <div className="mb-8">
         <OrteyoLogo href="/" />
       </div>
-      <Card className="w-full max-w-md">
+      <Card className="auth-panel">
         <CardHeader>
           <CardTitle className="text-lg">Reset password</CardTitle>
           <CardDescription>

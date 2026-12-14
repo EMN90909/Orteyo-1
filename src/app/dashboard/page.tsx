@@ -67,18 +67,23 @@ export default function DashboardOverviewPage() {
   const [range, setRange] = useState("30d");
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState("");
+  const [retry,setRetry]=useState(0);
   const [onboarding, setOnboarding] = useState<Array<{ id: string; label: string; href: string; done: boolean }> | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    fetch(`/api/dashboard/overview?range=${range}`)
-      .then((r) => r.json())
-      .then((d) => setData(d))
-      .finally(() => setLoading(false));
-  }, [range]);
+    setLoading(true); setError("");
+    const controller=new AbortController();
+    fetch(`/api/dashboard/overview?range=${range}`,{signal:controller.signal})
+      .then((r) => {if(!r.ok)throw new Error("Could not load overview."); return r.json();})
+      .then((d) => {if(!controller.signal.aborted){if(!d.metrics)throw new Error("Invalid overview response.");setData(d);}})
+      .catch((e)=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not load overview.");})
+      .finally(() => {if(!controller.signal.aborted)setLoading(false);});
+    return ()=>controller.abort();
+  }, [range,retry]);
 
   useEffect(() => {
-    fetch("/api/projects/onboarding").then((r) => r.ok ? r.json() : null).then((d) => setOnboarding(d?.steps ?? null));
+    fetch("/api/projects/onboarding").then((r) => r.ok ? r.json() : null).then((d) => setOnboarding(d?.steps ?? null)).catch(()=>setOnboarding(null));
   }, []);
 
   const exportCsv = () => {
@@ -95,7 +100,7 @@ export default function DashboardOverviewPage() {
         v.createdAt,
       ]),
     ];
-    const csv = rows.map((r) => r.join(",")).join("\n");
+    const csv = rows.map((r) => r.map(v => { const safe=/^[=+@\-\t\r]/.test(v) ? "\u0027"+v : v; return '"'+safe.replaceAll('"','""')+'"'; }).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -118,6 +123,7 @@ export default function DashboardOverviewPage() {
     );
   }
 
+  if(error) return <section role="alert" className="border rounded-lg p-6"><h1 className="text-xl font-semibold">Overview unavailable</h1><p className="my-3 text-sm">{error}</p><Button onClick={()=>setRetry(n=>n+1)}>Retry</Button></section>;
   const m = data?.metrics;
 
   return (
@@ -125,7 +131,7 @@ export default function DashboardOverviewPage() {
       {onboarding && onboarding.some((step) => !step.done) && <Card><CardHeader><CardTitle className="flex items-center gap-2"><ListChecks className="h-4 w-4 text-[#756ca0]"/>Get your project live</CardTitle><CardDescription>Complete the setup steps for this application. Progress updates as you configure the project.</CardDescription></CardHeader><CardContent><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{onboarding.map((step) => <Link key={step.id} href={step.href} className={`flex items-center gap-2 rounded-lg border p-3 text-xs transition hover:bg-[#f4f5ef] ${step.done ? "border-[#4a8f5a]/30 text-[#4a8f5a]" : "border-[#e5e8e0] text-[#1a1d1a]"}`}><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${step.done ? "border-[#4a8f5a] bg-[#4a8f5a] text-white" : "border-[#b7beb4]"}`}>{step.done ? "✓" : "·"}</span>{step.label}</Link>)}</div></CardContent></Card>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Verification Overview</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Verification Overview</h1>
           <p className="text-xs text-[#70776f]">
             Real-time verification volume, success rate, costs, and cache savings from your database.
           </p>
@@ -157,7 +163,7 @@ export default function DashboardOverviewPage() {
               <Activity className="h-4 w-4 text-[#4a8f5a]" />
             </div>
             <p className="mt-2 text-2xl font-semibold">{m?.totalVerifications ?? 0}</p>
-            <p className="mt-1 text-[11px] text-[#70776f]">
+            <p className="mt-1 text-xs text-[#70776f]">
               {m?.individualCount ?? 0} individual • {m?.businessCount ?? 0} business
             </p>
           </CardContent>
@@ -170,7 +176,7 @@ export default function DashboardOverviewPage() {
               <CheckCircle2 className="h-4 w-4 text-[#4ca56a]" />
             </div>
             <p className="mt-2 text-2xl font-semibold">{m?.successRate ?? 0}%</p>
-            <p className="mt-1 text-[11px] text-[#70776f]">
+            <p className="mt-1 text-xs text-[#70776f]">
               {m?.successfulVerifications ?? 0} verified • {m?.failedVerifications ?? 0} rejected
             </p>
           </CardContent>
@@ -185,7 +191,7 @@ export default function DashboardOverviewPage() {
             <p className="mt-2 text-2xl font-semibold">
               {formatCurrency(m?.totalCostCents ?? 0)}
             </p>
-            <p className="mt-1 text-[11px] text-[#70776f]">
+            <p className="mt-1 text-xs text-[#70776f]">
               {m?.pendingVerifications ?? 0} pending / review • {m?.avgProcessingTimeMs ?? 0}ms avg
             </p>
           </CardContent>
@@ -200,7 +206,7 @@ export default function DashboardOverviewPage() {
             <p className="mt-2 text-2xl font-semibold text-[#4ca56a]">
               {formatCurrency(m?.estimatedSavingsCents ?? 0)}
             </p>
-            <p className="mt-1 text-[11px] text-[#70776f]">
+            <p className="mt-1 text-xs text-[#70776f]">
               {m?.cachedVerifications ?? 0} cached hits ({m?.cacheHitRate ?? 0}% of KYB)
             </p>
           </CardContent>
@@ -242,7 +248,7 @@ export default function DashboardOverviewPage() {
                       1,
                       ...data.volumeSeries.map((p) => p.individual + p.business)
                     );
-                    const heightPct = Math.max(8, Math.round((total / maxTotal) * 100));
+                    const heightPct = Math.round((total / maxTotal) * 100);
                     return (
                       <div key={point.date} className="flex flex-1 flex-col items-center gap-1.5">
                         <div className="w-full max-w-[36px] flex flex-col justify-end h-36 bg-[#f4f5ef] rounded-md overflow-hidden border border-[#e5e8e0]">

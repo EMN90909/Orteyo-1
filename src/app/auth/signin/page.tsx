@@ -1,95 +1,11 @@
 "use client";
-
-import React, { useState } from "react";
+import {useState} from "react";
+import {useRouter} from "next/navigation";
+import {Button,TextInput,PasswordInput,Stack,Alert,Text} from "@mantine/core";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { OrteyoLogo } from "@/components/ui/logo";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useToast } from "@/components/ui/toast";
-
-export default function SignInPage() {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/signin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast({ title: "Sign in failed", description: data.error, variant: "error" });
-        return;
-      }
-      toast({ title: "Welcome back", variant: "success" });
-      router.push("/dashboard");
-      router.refresh();
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fbfbf8] px-4 py-12">
-      <div className="mb-8">
-        <OrteyoLogo href="/" />
-      </div>
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-lg">Sign in to Orteyo</CardTitle>
-          <CardDescription>Access your organization verification workspace.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#70776f]">Work email</label>
-              <Input
-                type="email"
-                required
-                placeholder="you@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-[#70776f]">Password</label>
-                <Link
-                  href="/auth/reset-password"
-                  className="text-xs text-[#4a8f5a] hover:underline"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-              <Input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-            <Button type="submit" className="w-full" loading={loading}>
-              Sign in
-            </Button>
-          </form>
-          <p className="mt-5 text-center text-xs text-[#70776f]">
-            Don&apos;t have an organization yet?{" "}
-            <Link href="/auth/signup" className="text-[#4a8f5a] hover:underline">
-              Create account
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+import {OnboardingScreen,OnboardingLink} from "@/components/ui/onboarding";
+export default function SignInPage(){
+ const router=useRouter();const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/auth/signin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw Error(d.error||"Sign in failed.");router.push("/dashboard");router.refresh();}catch(e){setError(e instanceof Error?e.message:"Unable to connect.");}finally{setBusy(false);}}
+ return <OnboardingScreen title="Sign in to Orteyo" description="Access your verification workspace."><form onSubmit={submit}><Stack gap="md"><TextInput label="Work email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.currentTarget.value)}/><PasswordInput label="Password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.currentTarget.value)}/><Text component={Link} href="/auth/reset-password" size="sm" ta="right" c="#cfed83">Forgot password?</Text>{error&&<Alert color="red" role="alert">{error}</Alert>}<Button type="submit" fullWidth loading={busy} className="ort-onboarding-primary">Sign in</Button></Stack></form><Stack gap="xs" mt="md"><OnboardingLink href="/auth/signup">Create an account</OnboardingLink><OnboardingLink href="/">Back to home</OnboardingLink></Stack></OnboardingScreen>;
 }

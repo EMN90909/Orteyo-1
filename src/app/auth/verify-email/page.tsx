@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { OrteyoLogo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,10 @@ export default function VerifyEmailPage() {
   const [state, setState] = useState<VerificationState>("loading");
   const [message, setMessage] = useState("Checking your verification link…");
 
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const token = new URLSearchParams(window.location.search).get("token");
     if (!token) {
       setState("missing");
@@ -39,9 +42,9 @@ export default function VerifyEmailPage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fbfbf8] px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center ort-auth px-4 py-12">
       <div className="mb-8"><OrteyoLogo href="/" /></div>
-      <Card className="w-full max-w-md">
+      <Card className="auth-panel">
         <CardHeader>
           <CardTitle className="text-lg">Email verification</CardTitle>
           <CardDescription>{message}</CardDescription>
