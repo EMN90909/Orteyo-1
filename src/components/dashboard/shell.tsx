@@ -3,8 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ActionIcon, Drawer, NavLink, Button, Text, Group, Stack } from "@mantine/core";
-import { ArrowLeft, LayoutDashboard, ShieldCheck, Workflow, Users, UserRound, Code2, Settings, LogOut, Menu, Bot, Plug, BookOpen, CreditCard } from "lucide-react";
+import { ActionIcon, Drawer, NavLink, Text, Group } from "@mantine/core";
+import { ArrowLeft, LayoutDashboard, ShieldCheck, Workflow, Users, UserRound, Code2, Settings, LogOut, Menu, BookOpen, CreditCard } from "lucide-react";
 import { OrteyoLogo } from "@/components/ui/logo";
 import { useToast } from "@/components/ui/toast";
 import { SettingsDialog } from "@/components/dashboard/settings-dialog";
