@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    healthCheckPath: /
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production

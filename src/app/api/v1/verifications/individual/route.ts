@@ -67,6 +67,8 @@ export async function POST(req: NextRequest) {
     data: {
       id: verification.id,
       reference: verification.reference,
+      environment: auth.environment,
+      sandbox: auth.environment === "DEVELOPMENT",
       type: verification.type,
       status: verification.status,
       provider_mode: verification.providerMode,

@@ -234,6 +234,31 @@ export default function SettingsPage() {
           ))}
         </CardContent>
       </Card>
+
+      <Card className="border-[#c64843]/40">
+        <CardHeader>
+          <CardTitle className="text-[#c64843]">Account Deletion</CardTitle>
+          <CardDescription>
+            Permanently deactivate your account and revoke all active sessions.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={async () => {
+              if (!window.confirm("Delete your account? This action cannot be undone.")) return;
+              const res = await fetch("/api/organizations/settings", { method: "DELETE" });
+              if (res.ok) {
+                window.location.href = "/auth/signin";
+              }
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete My Account
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

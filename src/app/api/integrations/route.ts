@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionContext, hasPermission, writeAuditLog } from "@/lib/auth";
-import { encryptText } from "@/lib/crypto";
+import { decryptText, encryptText } from "@/lib/crypto";
 import { INTEGRATION_CATALOG } from "@/lib/integrations/catalog";
 
 export async function GET() {
@@ -100,10 +100,49 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    let decrypted: Record<string, string> = {};
+    try {
+      decrypted = JSON.parse(decryptText(existing.encryptedConfig));
+    } catch {
+      await prisma.integration.update({
+        where: { id: existing.id },
+        data: { lastTestedAt: new Date(), lastError: "Failed to decrypt credentials", status: "ERROR" },
+      });
+      return NextResponse.json({ ok: false, error: "Stored credentials could not be decrypted." }, { status: 500 });
+    }
+
+    let testError: string | null = null;
+    try {
+      if (catalogItem.providerSlug === "openai" && decrypted.apiKey) {
+        const ping = await fetch("https://api.openai.com/v1/models", {
+          headers: { Authorization: `Bearer ${decrypted.apiKey}` },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!ping.ok) testError = `OpenAI rejected key (HTTP ${ping.status})`;
+      } else if (catalogItem.providerSlug === "stripe" && decrypted.secretKey) {
+        const ping = await fetch("https://api.stripe.com/v1/balance", {
+          headers: { Authorization: `Bearer ${decrypted.secretKey}` },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!ping.ok) testError = `Stripe rejected secret key (HTTP ${ping.status})`;
+      }
+    } catch (err) {
+      testError = err instanceof Error ? err.message : "Network error testing provider";
+    }
+
     await prisma.integration.update({
       where: { id: existing.id },
-      data: { lastTestedAt: new Date(), lastError: null, status: "CONNECTED" },
+      data: {
+        lastTestedAt: new Date(),
+        lastError: testError,
+        status: testError ? "ERROR" : "CONNECTED",
+      },
     });
+
+    if (testError) {
+      return NextResponse.json({ ok: false, status: "ERROR", error: testError }, { status: 400 });
+    }
     return NextResponse.json({ ok: true, status: "CONNECTED" });
   }
 

@@ -7,18 +7,29 @@ export async function GET(req: NextRequest) {
   if (errorResponse || !auth) return errorResponse!;
 
   const [verifications, apiCalls, cacheHits] = await Promise.all([
-    prisma.verification.count({ where: { organizationId: auth.organizationId } }),
-    prisma.usageRecord.count({
-      where: { organizationId: auth.organizationId, metricType: "API_CALL" },
+    prisma.verification.count({
+      where: { organizationId: auth.organizationId, environment: auth.environment },
     }),
     prisma.usageRecord.count({
-      where: { organizationId: auth.organizationId, metricType: "CACHE_HIT" },
+      where: {
+        organizationId: auth.organizationId,
+        environment: auth.environment,
+        metricType: "API_CALL",
+      },
+    }),
+    prisma.usageRecord.count({
+      where: {
+        organizationId: auth.organizationId,
+        environment: auth.environment,
+        metricType: "CACHE_HIT",
+      },
     }),
   ]);
 
   return apiSuccess(
     {
       environment: auth.environment,
+      sandbox: auth.environment === "DEVELOPMENT",
       total_verifications: verifications,
       total_api_calls: apiCalls,
       business_cache_hits: cacheHits,

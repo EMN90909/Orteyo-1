@@ -13,6 +13,7 @@ export async function GET(
   const verification = await prisma.verification.findFirst({
     where: {
       organizationId: auth.organizationId,
+      environment: auth.environment,
       OR: [{ id }, { reference: id }],
     },
     include: {
@@ -40,6 +41,7 @@ export async function DELETE(
   const deleted = await prisma.verification.deleteMany({
     where: {
       organizationId: auth.organizationId,
+      environment: auth.environment,
       OR: [{ id }, { reference: id }],
     },
   });

@@ -91,7 +91,12 @@ export default function WorkflowBuilderPage() {
     const list: FlowRecord[] = data.flows || [];
     setFlows(list);
     if (list.length > 0 && !activeFlowId) {
-      selectFlow(list[0]);
+      const requestedId =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("flowId")
+          : null;
+      const target = (requestedId && list.find((f) => f.id === requestedId)) || list[0];
+      selectFlow(target);
     }
   };
 

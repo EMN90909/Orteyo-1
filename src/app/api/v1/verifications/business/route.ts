@@ -60,6 +60,8 @@ export async function POST(req: NextRequest) {
   const data = {
     id: verification.id,
     reference: verification.reference,
+    environment: auth.environment,
+    sandbox: auth.environment === "DEVELOPMENT",
     type: verification.type,
     status: verification.status,
     served_from_cache: servedFromCache,

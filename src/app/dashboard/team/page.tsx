@@ -29,6 +29,24 @@ export default function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("DEVELOPER");
+  const [inviteToken, setInviteToken] = useState("");
+
+  const acceptInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/organizations/members", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "accept_invitation", token: inviteToken }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast({ title: "Could not accept invitation", description: data.error, variant: "error" });
+      return;
+    }
+    toast({ title: "Invitation accepted", variant: "success" });
+    setInviteToken("");
+    window.location.reload();
+  };
 
   const load = async () => {
     setLoading(true);
@@ -187,6 +205,26 @@ export default function TeamPage() {
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Accept an Organization Invitation</CardTitle>
+          <CardDescription>Paste an invitation token to join another organization.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={acceptInvite} className="flex gap-2">
+            <Input
+              required
+              placeholder="Paste invitation token"
+              value={inviteToken}
+              onChange={(e) => setInviteToken(e.target.value)}
+            />
+            <Button type="submit" variant="secondary">
+              Accept Invite
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -94,17 +94,23 @@ export default function BillingPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Custom Pricing & Billing</h1>
           <p className="text-xs text-[#70776f]">
             Configure verification pricing, customer pass-through or markup, and review margins.
           </p>
         </div>
-        <Button size="sm" variant="secondary" onClick={generateInvoice}>
-          <FileText className="h-3.5 w-3.5" />
-          Generate Invoice
-        </Button>
+        <div className="flex items-center gap-2.5">
+          <StatusBadge status={summary.stripeConfigured ? "CONNECTED" : "DISCONNECTED"} />
+          <span className="text-xs text-[#70776f]">
+            {summary.stripeConfigured ? "Stripe Active" : "Stripe Setup Required"}
+          </span>
+          <Button size="sm" variant="secondary" onClick={generateInvoice}>
+            <FileText className="h-3.5 w-3.5" />
+            Generate Invoice
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
