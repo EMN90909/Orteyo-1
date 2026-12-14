@@ -105,6 +105,7 @@ export function DashboardShell({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "switch", organizationId }),
     });
+    if (!res.ok) { toast({title:"Unable to switch organization",variant:"error"}); return; }
     if (res.ok) {
       toast({ title: "Switched organization", variant: "success" });
       router.refresh();
@@ -113,7 +114,7 @@ export function DashboardShell({
 
   const handleSwitchProject = async (projectId: string) => {
     const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "switch", projectId }) });
-    if (res.ok) { toast({ title: "Project switched", variant: "success" }); router.refresh(); }
+    if (res.ok) { toast({ title: "Project switched", variant: "success" }); router.refresh(); } else { toast({title:"Unable to switch project",variant:"error"}); }
   };
 
   const handleSignOut = async () => {
@@ -122,14 +123,14 @@ export function DashboardShell({
     router.refresh();
   };
 
-  const SidebarContent = () => (
-    <div className="flex h-full flex-col justify-between bg-[#f4f5ef] border-r border-[#e5e8e0]">
-      <div>
-        <div className="flex h-16 items-center justify-between px-5 border-b border-[#e5e8e0]">
+  const sidebarContent = (
+    <div className="flex h-full flex-col justify-between bg-[#F4F5F2] border-r border-[#E5E7E2] overflow-hidden">
+      <div className="min-h-0 flex flex-1 flex-col">
+        <div className="flex shrink-0 h-16 items-center justify-between px-5 border-b border-[#e5e8e0]">
           <OrteyoLogo href="/dashboard" size="sm" />
           <button
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden text-[#70776f] hover:text-[#1a1d1a]"
+            aria-label="Toggle navigation" className="lg:hidden text-[#59625B] hover:text-[#141714]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -163,8 +164,8 @@ export function DashboardShell({
           </select>
         </div>
 
-        <nav className="space-y-0.5 p-3 overflow-y-auto max-h-[calc(100vh-220px)]">
-          {NAV_ITEMS.map((item) => {
+        <nav className="space-y-0.5 p-3 overflow-y-auto min-h-0 flex-1">
+          {NAV_ITEMS.map((item, index) => {
             const Icon = item.icon;
             const active =
               item.href === "/dashboard"
@@ -172,19 +173,21 @@ export function DashboardShell({
                 : pathname.startsWith(item.href);
 
             return (
+              <React.Fragment key={item.href}>
+              {({0:"Workspace",2:"Verification",5:"Build",8:"Developer",12:"Organization"} as Record<number,string>)[index] && <p className="px-3 pb-1 pt-4 text-[11px] font-semibold text-[#59625B]">{({0:"Workspace",2:"Verification",5:"Build",8:"Developer",12:"Organization"} as Record<number,string>)[index]}</p>}
               <Link
-                key={item.href}
+                aria-current={active?"page":undefined}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-[#4a8f5a]/12 text-[#1a1d1a] border border-[#4a8f5a]/30"
+                    ? "bg-white text-[#146447] border border-[#E5E7E2]"
                     : "text-[#70776f] hover:bg-[#ffffff] hover:text-[#1a1d1a] border border-transparent"
                 }`}
               >
                 <Icon className={`h-4 w-4 ${active ? "text-[#4a8f5a]" : ""}`} />
                 {item.label}
-              </Link>
+              </Link></React.Fragment>
             );
           })}
         </nav>
@@ -209,11 +212,11 @@ export function DashboardShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#fbfbf8] text-[#1a1d1a]">
+    <div className="flex min-h-screen bg-[#FCFCFA] text-[#141714]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block lg:w-64 lg:shrink-0">
         <div className="sticky top-0 h-screen">
-          <SidebarContent />
+          {sidebarContent}
         </div>
       </aside>
 
@@ -225,17 +228,17 @@ export function DashboardShell({
             onClick={() => setMobileOpen(false)}
           />
           <div className="relative z-10 w-64 h-full">
-            <SidebarContent />
+            {sidebarContent}
           </div>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#e5e8e0] bg-[#fbfbf8]/90 px-4 sm:px-6 backdrop-blur">
+        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap gap-2 py-2 items-center justify-between border-b border-[#e5e8e0] bg-[#FCFCFA] px-4 sm:px-6 backdrop-blur">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setMobileOpen(true)}
+              aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}
               className="lg:hidden text-[#70776f] hover:text-[#1a1d1a]"
             >
               <Menu className="h-5 w-5" />
