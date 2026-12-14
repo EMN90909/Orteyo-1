@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { PricingSection } from "@/components/marketing/pricing";
 import Link from "next/link";
 import { OrteyoLogo } from "@/components/ui/logo";
 import {
@@ -54,6 +55,8 @@ const quietButtonClass =
   "inline-flex items-center justify-center gap-2 rounded-md border border-[#d9ddd6] bg-white px-6 py-3 text-sm font-medium text-[#202420] transition hover:border-[#9ba69a] hover:bg-[#f8f9f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146447] focus-visible:ring-offset-2";
 
 export default function MarketingPage() {
+  const heroRef=useRef<HTMLElement>(null);
+  useEffect(()=>{try{if(sessionStorage.getItem("orteyo-hero-drop"))return;sessionStorage.setItem("orteyo-hero-drop","1");}catch{}const hero=heroRef.current;if(!hero||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;hero.classList.add("ort-hero-enter");const timer=window.setTimeout(()=>hero.classList.remove("ort-hero-enter"),1100);return ()=>{window.clearTimeout(timer);hero.classList.remove("ort-hero-enter");};},[]);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [language, setLanguage] = useState<keyof typeof snippets>("js");
 
@@ -66,18 +69,19 @@ export default function MarketingPage() {
             <a className="transition hover:text-[#161a16]" href="#product">Product</a>
             <a className="transition hover:text-[#161a16]" href="#solutions">Solutions</a>
             <a className="transition hover:text-[#161a16]" href="#developers">Developers</a>
-            <a className="transition hover:text-[#161a16]" href="#pricing">Pricing</a>
+            <a className="transition hover:text-[#161a16]" href="/pricing">Pricing</a>
             <Link className="transition hover:text-[#161a16]" href="/docs">Resources</Link>
           </nav>
-          <div className="flex items-center gap-2 sm:gap-4"><details className="relative lg:hidden"><summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium">Menu</summary><nav className="absolute right-0 top-full w-48 space-y-3 rounded-md border bg-white p-4 text-sm"><a className="block" href="#product">Product</a><a className="block" href="#solutions">Solutions</a><a className="block" href="#developers">Developers</a><a className="block" href="#pricing">Pricing</a><Link className="block" href="/docs">Documentation</Link><Link className="block" href="/auth/signin">Log in</Link></nav></details>
+          <div className="flex items-center gap-2 sm:gap-4"><details className="relative lg:hidden"><summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium">Menu</summary><nav className="absolute right-0 top-full w-48 space-y-3 rounded-md border bg-white p-4 text-sm"><a className="block" href="#product">Product</a><a className="block" href="#solutions">Solutions</a><a className="block" href="#developers">Developers</a><a className="block" href="/pricing">Pricing</a><Link className="block" href="/docs">Documentation</Link><Link className="block" href="/auth/signin">Log in</Link></nav></details>
             <Link href="/auth/signin" className="hidden px-2 py-2 text-[13px] font-medium text-[#4e554e] transition hover:text-black sm:inline-flex">Log in</Link>
             <Link href="/auth/signup" className="rounded-md bg-[#141714] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#146447] sm:px-5 sm:text-[13px]">Get started <span className="ml-1">↗</span></Link>
           </div>
         </div>
       </header>
 
-      <section className="bg-[#FCFCFA]">
-        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-16 pb-16 lg:pt-24 lg:pb-24">
+      <section ref={heroRef} className="ort-hero-drop">
+        <div className="ort-hero-backdrop" aria-hidden="true"><span>Orteyo</span></div>
+        <div className="ort-hero-surface bg-[#FCFCFA]"><div className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-16 pb-16 lg:pt-24 lg:pb-24">
           <div className="grid gap-10 lg:grid-cols-[1.45fr_1fr] lg:items-end">
             <div><p className="mb-6 flex items-center gap-3 text-sm font-medium text-[#146447]"><span className="h-2 w-2 bg-[#146447]"/> Identity & business infrastructure</p>
               <h1 className="max-w-[900px] text-[clamp(3.5rem,8vw,7.4rem)] font-medium leading-[0.95] tracking-[-0.075em]">Know who is on the other side.</h1></div>
@@ -90,7 +94,7 @@ export default function MarketingPage() {
             </div>
             <div className="flex flex-wrap justify-between gap-3 border-t border-white/15 px-6 py-4 font-mono text-xs text-[#C0C8C0]"><span>REST API / WEBHOOKS / MCP</span><span>Built around your verification flow</span></div>
           </div>
-        </div>
+        </div></div>
       </section>
 
       <section className="border-b border-[#eeefe9] bg-white">
@@ -162,18 +166,7 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      <section id="pricing" className="bg-[#FCFCFA] py-20 sm:py-28">
-        <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
-          <div className="mx-auto max-w-[640px] text-center"><p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#146447]">Straightforward pricing</p><h2 className="mt-4 font-serif text-4xl font-medium tracking-tight sm:text-6xl">Pricing</h2><p className="mt-4 text-[14px] leading-6 text-[#59625B]">Build and test for free, then choose the verification model that fits your business.</p></div>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {[
-              { name: "Sandbox", price: "$0", suffix: "free forever", text: "Build and test your verification flows.", features: ["Unlimited test API keys", "Visual flow builder", "Webhook testing and replay", "MCP server access"], cta: "Start for free" },
-              { name: "Growth", price: "$1.50", suffix: "per individual check", text: "Production verification with flexible billing controls.", features: ["Document OCR and authenticity", "Liveness and face matching", "Business registry caching", "Pass-through and markup billing"], cta: "Get started", featured: true },
-              { name: "Enterprise", price: "Let’s talk", suffix: "custom volume", text: "Infrastructure shaped around your requirements.", features: ["Dedicated storage options", "Custom retention policies", "Multi-region webhook delivery", "Priority engineering support"], cta: "Contact our team" },
-            ].map((tier) => <article key={tier.name} className={`flex flex-col rounded-lg border p-6 sm:p-8 ${tier.featured ? "border-[#146447] bg-white" : "border-[#E5E7E2] bg-white"}`}><p className={`text-sm font-medium ${"text-[#59625B]"}`}>{tier.name}</p><div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1"><span className="text-[35px] font-medium tracking-[-0.065em]">{tier.price}</span><span className={`text-sm ${"text-[#59625B]"}`}>{tier.suffix}</span></div><p className={`mt-3 min-h-10 text-sm leading-5 ${"text-[#59625B]"}`}>{tier.text}</p><ul className="mt-6 flex-1 space-y-3 border-t border-current/10 pt-5">{tier.features.map((feature) => <li key={feature} className={`flex items-center gap-2.5 text-sm ${"text-[#59625B]"}`}><Check className={`h-3.5 w-3.5 shrink-0 ${"text-[#146447]"}`} />{feature}</li>)}</ul><Link href="/auth/signup" className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-medium transition ${"bg-[#141714] text-white hover:bg-[#146447]"}`}>{tier.cta}<ArrowRight className="h-3.5 w-3.5" /></Link></article>)}
-          </div>
-        </div>
-      </section>
+      <PricingSection />
 
       <section className="bg-[#FCFCFA] py-20 sm:py-24">
         <div className="mx-auto grid max-w-[1120px] gap-10 px-5 sm:px-8 lg:grid-cols-[0.75fr_1.25fr]">
