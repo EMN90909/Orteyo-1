@@ -240,3 +240,37 @@ body {
 .ort-settings-header .mantine-Modal-close{margin:0;color:#59625b}
 .ort-settings-main .mantine-ScrollArea-viewport>div>div{padding-right:36px}
 @media(max-width:620px){.ort-settings-nav>.mantine-TextInput-root{width:calc(100% - 38px)}}
+
+/* White authentication, including recovery and verification. */
+.ort-onboarding,.ort-onboarding-dark,.ort-auth{background:#fff;color:#141714;color-scheme:light;--ob-fg:#141714;--ob-muted:#626b63;--ob-border:#dfe4dd;--ob-panel:#fff}
+.ort-auth .auth-panel h3{color:#141714;font-size:25px;font-weight:500}
+.ort-auth .auth-panel p,.ort-auth label{color:#59625b}
+.ort-auth input,.ort-auth select,.ort-auth .ort-field,.ort-onboarding-dark input,.ort-onboarding-dark select,.ort-onboarding-dark textarea,.ort-onboarding-dark .mantine-PasswordInput-input{background:#fff;color:#141714;border-color:#dce1d9}
+.ort-auth a,.ort-onboarding-muted,.ort-onboarding-dark label{color:#59625b}
+.ort-auth button[type=submit],.ort-onboarding .ort-onboarding-primary{--button-bg:#146447;--button-hover:#104e37;--button-color:#fff;background:#146447;color:#fff;font-weight:600}
+.ort-onboarding .ort-onboarding-primary:hover,.ort-auth button[type=submit]:hover{background:#104e37}
+.ort-onboarding .ort-onboarding-secondary{color:#59625b}
+.ort-onboarding .mantine-Button-root[data-variant=default]{--button-bg:#fff;--button-hover:#f4f6f2;--button-color:#141714;--button-hover-color:#141714;--button-bd:1px solid #dce1d9}
+.ort-onboarding-mark{background:#e8f1e6;border-radius:50%;width:64px;height:64px;color:#146447}
+.ort-auth-switch{width:100%}
+.ort-auth-method .mantine-Button-inner{position:relative}
+.ort-auth-method .mantine-Button-section[data-position=left]{position:absolute;left:0}
+.ort-auth-method .mantine-Button-label{margin:auto}
+.ort-onboarding .mantine-Button-root{min-height:44px}
+.ort-auth .auth-error{color:#a52d2d}
+/* Visit motion: one-time reveals and quiet, functional interaction feedback. */
+@media(prefers-reduced-motion:no-preference){
+  .ort-page-hero h1{animation:ort-visit-in 550ms cubic-bezier(.22,1,.36,1) both}
+  .ort-page-hero>p{animation:ort-visit-in 550ms cubic-bezier(.22,1,.36,1) 70ms both}
+  .ort-page-hero>.mantine-Group-root{animation:ort-visit-in 550ms cubic-bezier(.22,1,.36,1) 130ms both}
+  .ort-visit-reveal{animation:ort-visit-in 620ms cubic-bezier(.22,1,.36,1) both}
+  .ort-visit-reveal:nth-child(2){animation-delay:65ms}
+  .ort-visit-reveal:nth-child(3){animation-delay:125ms}
+  .ort-visit-reveal:focus-within{animation:none}
+  .ort-public-links a,.ort-footer nav a{position:relative}
+  .ort-public-links a::after,.ort-footer nav a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 180ms ease}
+  .ort-public-links a:hover::after,.ort-public-links a:focus-visible::after,.ort-footer nav a:hover::after,.ort-footer nav a:focus-visible::after{transform:scaleX(1)}
+  .ort-public-header .mantine-Button-section svg,.ort-page .mantine-Button-section svg,.ort-footer .mantine-Button-section svg{transition:transform 180ms ease}
+  .ort-public-header .mantine-Button-root:hover .mantine-Button-section svg,.ort-page .mantine-Button-root:hover .mantine-Button-section svg,.ort-footer .mantine-Button-root:hover .mantine-Button-section svg{transform:translateX(2px)}
+}
+@keyframes ort-visit-in{from{opacity:.15;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}

@@ -23,7 +23,7 @@ export default function ResetPasswordPage() {
 
   const requestReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(process.env.NEXT_PUBLIC_STATIC_PREVIEW==="1"){toast({title:"Preview only",description:"Password reset requires the Orteyo server.",variant:"error"});return;}
+    if(process.env.NEXT_PUBLIC_STATIC_PREVIEW==="1"){toast({title:"Preview only",description:"Password reset is currently unavailable in this preview.",variant:"error"});return;}
     setLoading(true);
     try {
       const res = await fetch("/api/auth/reset-password", {
@@ -49,7 +49,7 @@ export default function ResetPasswordPage() {
 
   const confirmReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(process.env.NEXT_PUBLIC_STATIC_PREVIEW==="1"){toast({title:"Preview only",description:"Password reset requires the Orteyo server.",variant:"error"});return;}
+    if(process.env.NEXT_PUBLIC_STATIC_PREVIEW==="1"){toast({title:"Preview only",description:"Password reset is currently unavailable in this preview.",variant:"error"});return;}
     setLoading(true);
     try {
       const res = await fetch("/api/auth/reset-password", {
