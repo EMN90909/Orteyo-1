@@ -1,135 +1,27 @@
 "use client";
+import {useState} from "react";
+import {useRouter} from "next/navigation";
+import {Button, TextInput, PasswordInput, NativeSelect, Stack, Paper, Textarea, Alert, Text, Group} from "@mantine/core";
+import {Mail, Github, Check, Users} from "lucide-react";
+import {OnboardingScreen,OnboardingLink} from "@/components/ui/onboarding";
 
-import React, { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { OrteyoLogo } from "@/components/ui/logo";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useToast } from "@/components/ui/toast";
-
-export default function SignUpPage() {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [organizationName, setOrganizationName] = useState("");
-  const [country, setCountry] = useState("KE");
-  const [loading, setLoading] = useState(false);
-  const [step,setStep] = useState(0);
-  const [error,setError] = useState("");
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault(); if(step===1){setStep(2);return;} setError("");
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, organizationName: organizationName.trim() || undefined, country }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Could not create account.");
-        return;
-      }
-      toast({
-        title: "Workspace created",
-        description: data.devVerificationToken
-          ? `Dev email verification token: ${data.devVerificationToken}`
-          : "Welcome to Orteyo.",
-        variant: "success",
-      });
-      router.push("/dashboard/projects?new=1");
-      router.refresh();
-    } catch { setError("Unable to connect. Please try again."); } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center ort-auth px-4 py-12">
-      <div className="mb-8">
-        <OrteyoLogo href="/" />
-      </div>
-      <Card className="auth-panel">
-        <CardHeader>
-          <CardTitle className="text-lg">{["Welcome to Orteyo.","Create your account.","Create a workspace."][step]}</CardTitle>
-          <CardDescription>
-            {["Build verification into products people trust.","Use your work email to get started.","A workspace keeps your team and projects together."][step]}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {step===0 ? <Button className="w-full" onClick={()=>setStep(1)}>Get started</Button> : <form onSubmit={handleSubmit} className="space-y-3.5">
-            {step===1 ? <>
-            <div className="space-y-1">
-              <label htmlFor="signup-name" className="text-xs font-medium text-[#70776f]">Full name</label>
-              <Input
-                id="signup-name" autoComplete="name" minLength={2} maxLength={80} required
-                placeholder="Wanjiku Mwangi"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="signup-email" className="text-xs font-medium text-[#70776f]">Work email</label>
-              <Input
-                id="signup-email" autoComplete="email" type="email"
-                required
-                placeholder="wanjiku@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="signup-password" className="text-xs font-medium text-[#70776f]">Password (min 8 chars)</label>
-              <Input
-                id="signup-password" autoComplete="new-password" maxLength={128} type="password"
-                required
-                minLength={8}
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-            </> : <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2 space-y-1">
-                <label htmlFor="signup-org" className="text-xs font-medium text-[#70776f]">Organization name (optional)</label>
-                <Input
-                  id="signup-org" minLength={2} maxLength={80} placeholder="Acme Fintech Ltd"
-                  value={organizationName}
-                  onChange={(e) => setOrganizationName(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="signup-country" className="text-xs font-medium text-[#70776f]">Country</label>
-                <Select id="signup-country" value={country} onChange={(e) => setCountry(e.target.value)}>
-                  <option value="KE">KE</option>
-                  <option value="US">US</option>
-                  <option value="GB">GB</option>
-                  <option value="NG">NG</option>
-                  <option value="ZA">ZA</option>
-                  <option value="DE">DE</option>
-                </Select>
-              </div>
-            </div>
-            }
-            {error && <p role="alert" className="auth-error">{error}</p>}
-            <Button type="submit" className="w-full mt-2" loading={loading}>
-              {step===1 ? "Continue" : "Create workspace"}
-            </Button><Button type="button" variant="ghost" className="w-full" disabled={loading} onClick={()=>setStep(step-1)}>Back</Button>
-          </form>}
-          <div className="mt-8 flex justify-center gap-2" aria-label={`Step ${step+1} of 3`}>{[0,1,2].map(n=><span key={n} className={`h-2 w-2 rounded-full ${n===step?"bg-[#CFED83]":"bg-[#465049]"}`}/>)}</div>
-          <p className="mt-5 text-center text-xs text-[#70776f]">
-            Already have an account?{" "}
-            <Link href="/auth/signin" className="text-[#4a8f5a] hover:underline">
-              Sign in
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+export default function SignUpPage(){
+ const router=useRouter();
+ const [step,setStep]=useState(0),[name,setName]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[org,setOrg]=useState(""),[country,setCountry]=useState("KE");
+ const [token,setToken]=useState(""),[manual,setManual]=useState(false),[inviteEmails,setInviteEmails]=useState(""),[role,setRole]=useState("DEVELOPER"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [created,setCreated]=useState<string[]>([]);
+ const go=(next:number)=>{setError("");setNotice("");setStep(next);};
+ async function post(url:string,body:object){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw new Error(data.error||"Request failed. Please try again.");return data;}
+ async function run(action:()=>Promise<void>){setBusy(true);setError("");try{await action();}catch(e){setError(e instanceof Error?e.message:"Unable to connect. Try again.");}finally{setBusy(false);}}
+ async function signup(e:React.FormEvent){e.preventDefault();await run(async()=>{const d=await post("/api/auth/signup",{name:name.trim(),email:email.trim(),password,organizationName:org.trim()||undefined,country});setPassword("");setToken(d.devVerificationToken||"");go(3);});}
+ async function verify(e:React.FormEvent){e.preventDefault();await run(async()=>{await post("/api/auth/verify-email",{token:token.trim()});setToken("");go(4);});}
+ async function invite(e:React.FormEvent){e.preventDefault();const addresses=[...new Set(inviteEmails.split(/[\s,;]+/).filter(Boolean).map(v=>v.toLowerCase()))];if(!addresses.length||addresses.length>20||addresses.some(v=>!/^\S+@\S+\.\S+$/.test(v))){setError("Enter 1–20 valid email addresses.");return;}await run(async()=>{let count=0;for(const address of addresses){if(created.includes(address))continue;const d=await post("/api/organizations/members",{email:address,role});setCreated(prev=>[...prev,address]);count++;if(d.devInviteToken)setNotice(prev=>prev+address+": "+d.devInviteToken+"\n");}setInviteEmails("");setNotice(prev=>count+" invitation record(s) created. Email delivery is not configured in the current backend."+ (prev?"\n"+prev:""));});}
+ const feedback=<>{error&&<Alert color="red" role="alert">{error}</Alert>}{notice&&<Alert color="gray" className="whitespace-pre-wrap" role="status">{notice}</Alert>}</>;
+ if(step===0)return <OnboardingScreen title="Welcome to Orteyo" description="Verification infrastructure for the products people trust." step={0}><Stack gap="sm"><Button type="button" fullWidth className="ort-onboarding-primary" onClick={()=>go(1)}>Get started</Button><OnboardingLink href="/auth/signin">I already have an account</OnboardingLink></Stack></OnboardingScreen>;
+ if(step===1)return <OnboardingScreen title="Create your Orteyo account" description="Choose how to get started." step={1}><Stack gap="sm"><Button type="button" fullWidth className="ort-onboarding-primary" leftSection={<Mail size={17}/>} onClick={()=>go(2)}>Continue with email</Button><Button fullWidth variant="default" disabled>Continue with Google</Button><Button fullWidth variant="default" disabled leftSection={<Github size={17}/>}>Continue with GitHub</Button><Text size="xs" className="ort-onboarding-muted" ta="center">Social sign-in is not configured yet.</Text><OnboardingLink href="/auth/signin">Sign in instead</OnboardingLink></Stack></OnboardingScreen>;
+ if(step===2)return <OnboardingScreen title="Create your account" description="Use your work email and a secure password." step={2}><form onSubmit={e=>{e.preventDefault();go(2.5);}}><Stack gap="md"><TextInput label="Full name" required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={e=>setName(e.currentTarget.value)}/><TextInput label="Work email" required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.currentTarget.value)}/><PasswordInput label="Password" description="At least 8 characters" required minLength={8} maxLength={128} autoComplete="new-password" value={password} onChange={e=>setPassword(e.currentTarget.value)}/><Button type="submit" className="ort-onboarding-primary" fullWidth>Continue</Button><Button type="button" variant="subtle" className="ort-onboarding-secondary" onClick={()=>go(1)}>Back</Button></Stack></form></OnboardingScreen>;
+ if(step===2.5)return <OnboardingScreen title="Create a new workspace" description="Workspaces are shared environments for your projects, team and verification records." step={2}><form onSubmit={signup}><Stack gap="md"><Paper withBorder p="lg" className="ort-onboarding-form"><Stack gap="md"><TextInput label="Workspace name" placeholder="Acme" value={org} minLength={2} maxLength={80} onChange={e=>setOrg(e.currentTarget.value)}/><Text size="xs" className="ort-onboarding-muted">A unique workspace identifier is generated automatically.</Text><NativeSelect label="Country" value={country} onChange={e=>setCountry(e.currentTarget.value)} data={[{value:"KE",label:"Kenya"},{value:"US",label:"United States"},{value:"GB",label:"United Kingdom"},{value:"NG",label:"Nigeria"},{value:"ZA",label:"South Africa"},{value:"DE",label:"Germany"}]}/></Stack></Paper>{feedback}<Button type="submit" fullWidth loading={busy} className="ort-onboarding-primary">Create workspace</Button><Button type="button" variant="subtle" disabled={busy} className="ort-onboarding-secondary" onClick={()=>go(2)}>Back</Button></Stack></form></OnboardingScreen>;
+ if(step===3)return <OnboardingScreen title="Verify your email" description={<>Your workspace is ready. Verify <strong>{email}</strong> using a verification token. Automated email delivery is not configured in this backend.</>} icon={<Mail size={32}/>} step={3}><Stack gap="md">{manual||token?<form onSubmit={verify}><Stack gap="sm"><TextInput label="Verification token" autoComplete="one-time-code" minLength={8} required value={token} onChange={e=>setToken(e.currentTarget.value)}/><Button type="submit" fullWidth loading={busy} className="ort-onboarding-primary">Verify email</Button></Stack></form>:<Button type="button" variant="subtle" className="ort-onboarding-secondary" onClick={()=>setManual(true)}>Enter code manually</Button>}{feedback}<Button type="button" variant="subtle" disabled={busy} className="ort-onboarding-secondary" onClick={()=>go(4)}>Verify later</Button><OnboardingLink href="/auth/signin">Back to login</OnboardingLink></Stack></OnboardingScreen>;
+ if(step===4)return <OnboardingScreen title="Invite co-workers to your team" description="Invite people to help build and manage your verification workspace." step={4} light wide icon={<Users size={31}/>}><Stack gap="lg"><Paper withBorder p="lg" shadow="sm" className="ort-onboarding-form"><form onSubmit={invite}><Stack gap="md"><Textarea label="Email addresses" placeholder="alex@example.com, sam@example.com" minRows={3} value={inviteEmails} onChange={e=>setInviteEmails(e.currentTarget.value)}/><NativeSelect label="Workspace role" value={role} onChange={e=>setRole(e.currentTarget.value)} data={[{value:"DEVELOPER",label:"Developer"},{value:"ANALYST",label:"Analyst"},{value:"VIEWER",label:"Viewer"},{value:"ADMIN",label:"Admin"}]}/>{feedback}<Group justify="flex-end"><Button type="submit" loading={busy} disabled={!inviteEmails.trim()}>Create invitations</Button></Group></Stack></form></Paper><Button type="button" fullWidth variant="default" disabled={busy} onClick={()=>go(5)}>Continue</Button></Stack></OnboardingScreen>;
+ return <OnboardingScreen title="Your workspace is ready" description="Create your first project, then connect GitHub or build your verification flow." light step={5} icon={<Check size={32}/>}><Stack gap="sm"><Button type="button" fullWidth onClick={()=>{router.push("/dashboard/projects?new=1");router.refresh();}}>Create a project</Button></Stack></OnboardingScreen>;
 }
