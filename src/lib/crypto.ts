@@ -2,25 +2,27 @@ import crypto from "crypto";
 
 const ALGORITHM = "aes-256-gcm";
 
+export function parse32ByteSecret(raw: string | undefined, name: string): Buffer {
+  if (!raw) {
+    throw new Error(`${name} is required. Configure a random 32-byte secret as 64-character hex or canonical base64.`);
+  }
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, "hex");
+  const decoded = Buffer.from(raw, "base64");
+  if (decoded.length === 32 && decoded.toString("base64") === raw) return decoded;
+  throw new Error(`${name} must be exactly 32 bytes encoded as 64-character hex or canonical base64.`);
+}
+
 function getEncryptionKey(): Buffer {
   const raw = process.env.ORTEYO_ENCRYPTION_KEY;
-  if (!raw) {
-    throw new Error("ORTEYO_ENCRYPTION_KEY is required. Set it to 64 hexadecimal characters (32 random bytes)." );
-  }
-  if (!/^[0-9a-fA-F]{64}$/.test(raw)) {
-    throw new Error("ORTEYO_ENCRYPTION_KEY must be exactly 64 hexadecimal characters (32 bytes)." );
-  }
-  return Buffer.from(raw, "hex");
+  return parse32ByteSecret(raw, "ORTEYO_ENCRYPTION_KEY");
 }
 
 export function validateProductionSecrets(): void {
-  const encryptionKey = process.env.ORTEYO_ENCRYPTION_KEY;
-  const sessionSecret = process.env.ORTEYO_SESSION_SECRET;
-  if (!encryptionKey || !/^[0-9a-fA-F]{64}$/.test(encryptionKey)) {
-    throw new Error("Production startup blocked: ORTEYO_ENCRYPTION_KEY must be a configured 32-byte hex key." );
-  }
-  if (!sessionSecret || !/^[0-9a-fA-F]{64}$/.test(sessionSecret)) {
-    throw new Error("Production startup blocked: ORTEYO_SESSION_SECRET must be a configured 32-byte hex secret." );
+  try {
+    parse32ByteSecret(process.env.ORTEYO_ENCRYPTION_KEY, "ORTEYO_ENCRYPTION_KEY");
+    parse32ByteSecret(process.env.ORTEYO_SESSION_SECRET, "ORTEYO_SESSION_SECRET");
+  } catch (error) {
+    throw new Error(`Production startup blocked: ${error instanceof Error ? error.message : "Required secrets are invalid."}`);
   }
 }
 

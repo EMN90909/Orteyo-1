@@ -30,13 +30,16 @@ describe("Orteyo Cryptography & Security", () => {
   it("fails closed when required cryptographic secrets are missing or malformed", () => {
     const encryptionKey = process.env.ORTEYO_ENCRYPTION_KEY;
     const sessionSecret = process.env.ORTEYO_SESSION_SECRET;
-    delete process.env.ORTEYO_ENCRYPTION_KEY;
-    expect(() => encryptText("sensitive")).toThrow(/ORTEYO_ENCRYPTION_KEY is required/);
-    process.env.ORTEYO_ENCRYPTION_KEY = "not-a-key";
-    expect(() => encryptText("sensitive")).toThrow(/exactly 64 hexadecimal/);
-    expect(() => validateProductionSecrets()).toThrow(/Production startup blocked/);
-    process.env.ORTEYO_ENCRYPTION_KEY = encryptionKey;
-    process.env.ORTEYO_SESSION_SECRET = sessionSecret;
+    try {
+      delete process.env.ORTEYO_ENCRYPTION_KEY;
+      expect(() => encryptText("sensitive")).toThrow(/ORTEYO_ENCRYPTION_KEY is required/);
+      process.env.ORTEYO_ENCRYPTION_KEY = "not-a-key";
+      expect(() => encryptText("sensitive")).toThrow(/exactly 32 bytes/);
+      expect(() => validateProductionSecrets()).toThrow(/Production startup blocked/);
+    } finally {
+      process.env.ORTEYO_ENCRYPTION_KEY = encryptionKey;
+      process.env.ORTEYO_SESSION_SECRET = sessionSecret;
+    }
   });
 
   it("hashes and verifies passwords with scrypt", () => {
@@ -54,6 +57,23 @@ describe("Orteyo Cryptography & Security", () => {
     const buf = Buffer.from("identity-document-bytes");
     const { ciphertext, iv, tag } = encryptBuffer(buf);
     expect(decryptBuffer(ciphertext, iv, tag).toString("utf8")).toBe("identity-document-bytes");
+  });
+
+  it("accepts Render-generated canonical base64 32-byte secrets", () => {
+    const encryptionKey = process.env.ORTEYO_ENCRYPTION_KEY;
+    const sessionSecret = process.env.ORTEYO_SESSION_SECRET;
+    process.env.ORTEYO_ENCRYPTION_KEY = Buffer.alloc(32, 19).toString("base64");
+    process.env.ORTEYO_SESSION_SECRET = Buffer.alloc(32, 23).toString("base64");
+    try {
+      validateProductionSecrets();
+      const payload = encryptText("base64 configured");
+      expect(decryptText(payload)).toBe("base64 configured");
+      const token = createShortLivedDocumentToken("doc_1", "org_1", "project_1");
+      expect(verifyShortLivedDocumentToken(token).valid).toBe(true);
+    } finally {
+      process.env.ORTEYO_ENCRYPTION_KEY = encryptionKey;
+      process.env.ORTEYO_SESSION_SECRET = sessionSecret;
+    }
   });
 
   it("signs and verifies HMAC-SHA256 webhook payloads", () => {
