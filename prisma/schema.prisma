@@ -109,22 +109,24 @@ model Project {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  members       ProjectMember[]
-  environments  ProjectEnvironment[]
-  integrations  ProjectIntegration[]
-  apiKeys       ApiKey[]
-  flows         VerificationFlow[]
-  verifications Verification[]
-  webhooks      Webhook[]
-  conversations AiConversation[]
-  individuals   Individual[]
-  businesses    Business[]
-  usageRecords  UsageRecord[]
-  sdks          ProjectSDK[]
-  invitations   Invitation[]
+  organization       Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members            ProjectMember[]
+  environments       ProjectEnvironment[]
+  integrations       ProjectIntegration[]
+  apiKeys            ApiKey[]
+  flows              VerificationFlow[]
+  verifications      Verification[]
+  webhooks           Webhook[]
+  conversations      AiConversation[]
+  individuals        Individual[]
+  businesses         Business[]
+  usageRecords       UsageRecord[]
+  sdks               ProjectSDK[]
+  invitations        Invitation[]
+  idempotencyRecords IdempotencyRecord[]
 
   @@unique([organizationId, slug])
+  @@unique([id, organizationId])
   @@index([organizationId, status])
 }
 
@@ -230,7 +232,7 @@ model Invitation {
 model ApiKey {
   id             String    @id @default(cuid())
   organizationId String
-  projectId      String?
+  projectId      String
   createdById    String
   name           String
   environment    String    @default("DEVELOPMENT") // DEVELOPMENT | PRODUCTION
@@ -244,15 +246,17 @@ model ApiKey {
   createdAt      DateTime  @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
   createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([organizationId, environment])
+  @@index([projectId, environment])
 }
 
 model IdempotencyRecord {
   id             String   @id @default(cuid())
   organizationId String
+  projectId      String
   key            String
   method         String
   path           String
@@ -262,9 +266,11 @@ model IdempotencyRecord {
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@unique([organizationId, key, path])
+  @@unique([projectId, key, path])
   @@index([expiresAt])
+  @@index([projectId, expiresAt])
 }
 
 // ============================================================================
@@ -274,7 +280,7 @@ model IdempotencyRecord {
 model Individual {
   id             String   @id @default(cuid())
   organizationId String
-  projectId      String?
+  projectId      String
   externalRef    String?
   fullName       String
   email          String?
@@ -288,17 +294,18 @@ model Individual {
   updatedAt      DateTime @updatedAt
 
   organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project       Project?       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project       Project        @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
   verifications Verification[]
 
   @@index([organizationId])
   @@index([organizationId, externalRef])
+  @@index([projectId])
 }
 
 model Business {
   id                 String   @id @default(cuid())
   organizationId     String
-  projectId          String?
+  projectId          String
   externalRef        String?
   companyName        String
   registrationNumber String
@@ -314,18 +321,19 @@ model Business {
   updatedAt          DateTime @updatedAt
 
   organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project       Project?       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project       Project        @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
   verifications Verification[]
 
   @@index([organizationId])
   @@index([organizationId, country, registrationNumber])
+  @@index([projectId])
 }
 
 model Verification {
   id                 String    @id @default(cuid())
   reference          String    @unique // e.g. ver_...
   organizationId     String
-  projectId          String?
+  projectId          String
   environment        String    @default("DEVELOPMENT") // DEVELOPMENT | PRODUCTION
   type               String // INDIVIDUAL | BUSINESS
   status             String    @default("PENDING") // PENDING | PROCESSING | VERIFIED | REJECTED | NEEDS_REVIEW | EXPIRED
@@ -352,7 +360,7 @@ model Verification {
   updatedAt          DateTime  @updatedAt
 
   organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project      Project?               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project      Project                @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
   individual   Individual?            @relation(fields: [individualId], references: [id], onDelete: SetNull)
   business     Business?              @relation(fields: [businessId], references: [id], onDelete: SetNull)
   flow         VerificationFlow?      @relation(fields: [flowId], references: [id], onDelete: SetNull)
@@ -362,6 +370,8 @@ model Verification {
   @@index([organizationId, createdAt])
   @@index([organizationId, status])
   @@index([organizationId, type])
+  @@index([projectId, createdAt])
+  @@index([projectId, status])
 }
 
 model VerificationDocument {
@@ -452,7 +462,7 @@ model VerificationCache {
 model VerificationFlow {
   id              String   @id @default(cuid())
   organizationId  String
-  projectId       String?
+  projectId       String
   name            String
   slug            String
   description     String?
@@ -463,12 +473,13 @@ model VerificationFlow {
   updatedAt       DateTime @updatedAt
 
   organization  Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project       Project?                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project       Project                   @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
   versions      VerificationFlowVersion[]
   verifications Verification[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
+  @@index([projectId])
 }
 
 model VerificationFlowVersion {
@@ -511,7 +522,7 @@ model VerificationStep {
 model Webhook {
   id             String   @id @default(cuid())
   organizationId String
-  projectId      String?
+  projectId      String
   url            String
   description    String?
   secretHash     String // Stored encrypted or hashed for HMAC verification
@@ -522,10 +533,11 @@ model Webhook {
   updatedAt      DateTime @updatedAt
 
   organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project      Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project      Project           @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
   deliveries   WebhookDelivery[]
 
   @@index([organizationId])
+  @@index([projectId])
 }
 
 model WebhookDelivery {
@@ -613,7 +625,7 @@ model Invoice {
 model UsageRecord {
   id             String   @id @default(cuid())
   organizationId String
-  projectId      String?
+  projectId      String
   environment    String   @default("DEVELOPMENT")
   metricType     String // API_CALL | INDIVIDUAL_VERIFICATION | BUSINESS_VERIFICATION | CACHE_HIT | STORAGE_MB | AI_TOKEN
   quantity       Int      @default(1)
@@ -624,10 +636,12 @@ model UsageRecord {
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
   @@index([organizationId, metricType])
+  @@index([projectId, createdAt])
+  @@index([projectId, metricType])
 }
 
 // ============================================================================
@@ -657,18 +671,19 @@ model Integration {
 model AiConversation {
   id             String   @id @default(cuid())
   organizationId String
-  projectId      String?
+  projectId      String
   userId         String
   title          String   @default("New Charlotte AI session")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages     AiMessage[]
 
   @@index([organizationId, userId])
+  @@index([projectId, userId])
 }
 
 model AiMessage {

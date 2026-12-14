@@ -7,10 +7,12 @@ import {
   CheckCircle2,
   Eye,
   GripVertical,
+  History,
   Palette,
   Plus,
   Rocket,
   Save,
+  RotateCcw,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,9 +60,12 @@ interface FlowRecord {
   name: string;
   status: string;
   versions: Array<{
+    id: string;
     versionNumber: number;
     status: string;
     brandingJson: string;
+    createdAt: string;
+    publishedAt?: string | null;
     steps: StepItem[];
   }>;
 }
@@ -68,6 +73,7 @@ interface FlowRecord {
 export default function WorkflowBuilderPage() {
   const { toast } = useToast();
   const [flows, setFlows] = useState<FlowRecord[]>([]);
+  const [loadingFlows, setLoadingFlows] = useState(true);
   const [activeFlowId, setActiveFlowId] = useState<string>("");
   const [steps, setSteps] = useState<StepItem[]>([]);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
@@ -84,30 +90,32 @@ export default function WorkflowBuilderPage() {
   const [rightTab, setRightTab] = useState<"step" | "brand">("step");
   const [saving, setSaving] = useState(false);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [historyVersionId, setHistoryVersionId] = useState("");
 
   const loadFlows = async () => {
-    const res = await fetch("/api/flows");
-    const data = await res.json();
-    const list: FlowRecord[] = data.flows || [];
-    setFlows(list);
-    if (list.length > 0 && !activeFlowId) {
-      const requestedId =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("flowId")
-          : null;
-      const target = (requestedId && list.find((f) => f.id === requestedId)) || list[0];
-      selectFlow(target);
-    }
+    try {
+      const res = await fetch("/api/flows");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not load workflows.");
+      const list: FlowRecord[] = data.flows || [];
+      setFlows(list);
+      if (list.length > 0 && !activeFlowId) {
+        const requestedId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("flowId") : null;
+        const target = (requestedId && list.find((f) => f.id === requestedId)) || list[0];
+        selectFlow(target);
+      }
+    } finally { setLoadingFlows(false); }
   };
 
   useEffect(() => {
-    loadFlows();
+    loadFlows().catch((error) => toast({ title: "Could not load workflows", description: error instanceof Error ? error.message : "Unexpected error.", variant: "error" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectFlow = (flow: FlowRecord) => {
     setActiveFlowId(flow.id);
     const latest = flow.versions[0];
+    setHistoryVersionId(latest?.id ?? "");
     setSteps(
       (latest?.steps || []).map((s) => ({
         blockType: s.blockType,
@@ -153,8 +161,27 @@ export default function WorkflowBuilderPage() {
     setSelectedIdx(Math.max(0, idx - 1));
   };
 
+  const updateRouting = (field: "successStepOrder" | "failureStepOrder", value: string) => {
+    if (!selectedStep) return;
+    let config: Record<string, unknown> = {};
+    try { const parsed = JSON.parse(selectedStep.configJson); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) config = parsed; } catch { /* save validation will report malformed JSON */ }
+    const current = (config.conditionalNavigation && typeof config.conditionalNavigation === "object") ? config.conditionalNavigation as Record<string, unknown> : {};
+    if (value === "") delete current[field];
+    else current[field] = Number(value);
+    if (Object.keys(current).length) config.conditionalNavigation = current;
+    else delete config.conditionalNavigation;
+    const next = [...steps];
+    next[selectedIdx] = { ...selectedStep, configJson: JSON.stringify(config, null, 2) };
+    setSteps(next);
+  };
+
+  const getRoute = (field: "successStepOrder" | "failureStepOrder") => {
+    try { return String(JSON.parse(selectedStep?.configJson || "{}").conditionalNavigation?.[field] ?? ""); }
+    catch { return ""; }
+  };
+
   const saveFlow = async () => {
-    if (!activeFlowId) return;
+    if (!activeFlowId) return false;
     setSaving(true);
     try {
       const res = await fetch(`/api/flows/${activeFlowId}`, {
@@ -165,10 +192,20 @@ export default function WorkflowBuilderPage() {
           steps,
         }),
       });
-      if (res.ok) {
-        toast({ title: "Workflow draft saved", variant: "success" });
-        loadFlows();
+      const data = await res.json();
+      if (!res.ok) {
+        toast({ title: "Could not save workflow", description: data.error || "Check the workflow settings and try again.", variant: "error" });
+        return false;
       }
+      toast({ title: "Workflow draft saved", variant: "success" });
+      if (data.flow) {
+        setFlows((current) => current.map((flow) => flow.id === data.flow.id ? data.flow : flow));
+        setHistoryVersionId(data.flow.versions?.[0]?.id ?? "");
+      } else await loadFlows();
+      return true;
+    } catch (error) {
+      toast({ title: "Could not save workflow", description: error instanceof Error ? error.message : "Unexpected save error.", variant: "error" });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -176,25 +213,48 @@ export default function WorkflowBuilderPage() {
 
   const publishFlow = async () => {
     if (!activeFlowId) return;
+    if (!window.confirm("Publish this version? It will become the active workflow for the project.")) return;
+    const saved = await saveFlow();
+    if (!saved) return;
     setSaving(true);
     try {
-      await saveFlow();
       const res = await fetch(`/api/flows/${activeFlowId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "publish" }),
       });
+      const data = await res.json();
       if (res.ok) {
         toast({ title: "Workflow published", variant: "success" });
-        loadFlows();
-      }
+        await loadFlows();
+      } else toast({ title: "Could not publish workflow", description: data.error || "Review the workflow and try again.", variant: "error" });
+    } catch (error) {
+      toast({ title: "Could not publish workflow", description: error instanceof Error ? error.message : "Unexpected publish error.", variant: "error" });
     } finally {
       setSaving(false);
     }
   };
 
+  const restoreVersion = async () => {
+    if (!activeFlowId || !historyVersionId) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/flows/${activeFlowId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "restore_version", versionId: historyVersionId }) });
+      const data = await res.json();
+      if (!res.ok || !data.flow) { toast({ title: "Could not restore version", description: data.error || "Try again.", variant: "error" }); return; }
+      setFlows((current) => current.map((flow) => flow.id === data.flow.id ? data.flow : flow));
+      selectFlow(data.flow);
+      toast({ title: "Version restored as a draft", description: "The original version remains in history.", variant: "success" });
+    } catch (error) {
+      toast({ title: "Could not restore version", description: error instanceof Error ? error.message : "Unexpected restore error.", variant: "error" });
+    } finally { setSaving(false); }
+  };
+
   const activeFlow = flows.find((f) => f.id === activeFlowId);
   const selectedStep = steps[selectedIdx];
+  const historyVersion = activeFlow?.versions.find((version) => version.id === historyVersionId);
+
+  if (loadingFlows) return <div className="rounded-xl border border-[#e5e8e0] bg-white p-8 text-center text-sm text-[#70776f]">Loading workflows…</div>;
 
   if (flows.length === 0) {
     return (
@@ -253,6 +313,26 @@ export default function WorkflowBuilderPage() {
           </Button>
         </div>
       </div>
+
+      {activeFlow && historyVersion && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5e8e0] bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <History className="h-4 w-4 text-[#756ca0]" />
+            <span className="text-xs font-medium">Version history</span>
+            <Select value={historyVersionId} onChange={(e) => setHistoryVersionId(e.target.value)} className="w-44">
+              {activeFlow.versions.map((version) => <option key={version.id} value={version.id}>v{version.versionNumber} · {version.status}</option>)}
+            </Select>
+            <span className="text-[11px] text-[#70776f]">{new Date(historyVersion.createdAt).toLocaleString()} · {historyVersion.steps.length} steps</span>
+            {historyVersionId !== activeFlow.versions[0]?.id && <Button size="sm" variant="outline" onClick={restoreVersion} loading={saving}><RotateCcw className="h-3.5 w-3.5"/>Restore as draft</Button>}
+          </div>
+          <details className="text-xs">
+            <summary className="cursor-pointer text-[#756ca0]">View saved steps</summary>
+            <ol className="mt-2 max-h-48 space-y-1 overflow-auto rounded-lg border border-[#e5e8e0] bg-[#fbfbf8] p-3">
+              {historyVersion.steps.map((step, index) => <li key={`${index}-${step.blockType}`}><span className="mr-2 font-mono text-[#756ca0]">{index + 1}.</span>{step.title} <span className="text-[#70776f]">({step.blockType}{step.required ? ", required" : ""})</span></li>)}
+            </ol>
+          </details>
+        </div>
+      )}
 
       {/* Three-Panel Editor */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -467,7 +547,7 @@ export default function WorkflowBuilderPage() {
                 Step is mandatory
               </label>
               <div className="space-y-1">
-                <label className="text-xs text-[#70776f]">Validation & Conditional Logic (JSON)</label>
+                <label className="text-xs text-[#70776f]">Validation & step configuration (JSON)</label>
                 <Textarea
                   className="font-mono text-xs"
                   value={selectedStep.configJson}
@@ -477,6 +557,16 @@ export default function WorkflowBuilderPage() {
                     setSteps(copy);
                   }}
                 />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {([ ["successStepOrder", "On success, go to"], ["failureStepOrder", "On failure, go to"] ] as const).map(([field, label]) => (
+                  <label key={field} className="space-y-1 text-xs text-[#70776f]">{label}
+                    <Select value={getRoute(field)} onChange={(e) => updateRouting(field, e.target.value)}>
+                      <option value="">Default next step</option>
+                      {steps.map((step, index) => index !== selectedIdx && <option key={index} value={index}>{index + 1}. {step.title || step.blockType}</option>)}
+                    </Select>
+                  </label>
+                ))}
               </div>
             </div>
           ) : (

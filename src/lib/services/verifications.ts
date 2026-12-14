@@ -16,7 +16,7 @@ import { storeEncryptedDocument } from "@/lib/storage/adapter";
 
 export interface IndividualVerificationInput {
   organizationId: string;
-  projectId?: string | null;
+  projectId: string;
   environment?: "DEVELOPMENT" | "PRODUCTION";
   flowId?: string;
   externalRef?: string;
@@ -52,7 +52,7 @@ export async function executeIndividualVerification(input: IndividualVerificatio
     where: { id: input.organizationId },
   });
   if (!org) throw new Error("Organization not found.");
-  if (input.flowId && !(await prisma.verificationFlow.findFirst({ where: { id: input.flowId, organizationId: org.id, projectId: input.projectId ?? null } }))) throw new Error("Workflow is not available in this project.");
+  if (input.flowId && !(await prisma.verificationFlow.findFirst({ where: { id: input.flowId, organizationId: org.id, projectId: input.projectId } }))) throw new Error("Workflow is not available in this project.");
 
   const environment = input.environment ?? (org.defaultEnvironment as "DEVELOPMENT" | "PRODUCTION");
   const reference = generateReference("ver");
@@ -60,7 +60,7 @@ export async function executeIndividualVerification(input: IndividualVerificatio
   const individual = await prisma.individual.create({
     data: {
       organizationId: org.id,
-      projectId: input.projectId ?? null,
+      projectId: input.projectId,
       externalRef: input.externalRef ?? null,
       fullName: input.fullName,
       email: input.email ?? null,
@@ -77,7 +77,7 @@ export async function executeIndividualVerification(input: IndividualVerificatio
     data: {
       reference,
       organizationId: org.id,
-      projectId: input.projectId ?? null,
+      projectId: input.projectId,
       environment,
       type: "INDIVIDUAL",
       status: "PROCESSING",
@@ -274,6 +274,7 @@ export async function executeIndividualVerification(input: IndividualVerificatio
   await prisma.usageRecord.create({
     data: {
       organizationId: org.id,
+      projectId: input.projectId,
       environment,
       metricType: "INDIVIDUAL_VERIFICATION",
       quantity: 1,
@@ -322,7 +323,7 @@ export async function executeIndividualVerification(input: IndividualVerificatio
 
 export interface BusinessVerificationInput {
   organizationId: string;
-  projectId?: string | null;
+  projectId: string;
   environment?: "DEVELOPMENT" | "PRODUCTION";
   flowId?: string;
   externalRef?: string;
@@ -342,7 +343,7 @@ export async function executeBusinessVerification(input: BusinessVerificationInp
     where: { id: input.organizationId },
   });
   if (!org) throw new Error("Organization not found.");
-  if (input.flowId && !(await prisma.verificationFlow.findFirst({ where: { id: input.flowId, organizationId: org.id, projectId: input.projectId ?? null } }))) throw new Error("Workflow is not available in this project.");
+  if (input.flowId && !(await prisma.verificationFlow.findFirst({ where: { id: input.flowId, organizationId: org.id, projectId: input.projectId } }))) throw new Error("Workflow is not available in this project.");
 
   const environment = input.environment ?? (org.defaultEnvironment as "DEVELOPMENT" | "PRODUCTION");
   const reference = generateReference("ver");
@@ -350,7 +351,7 @@ export async function executeBusinessVerification(input: BusinessVerificationInp
   const business = await prisma.business.create({
     data: {
       organizationId: org.id,
-      projectId: input.projectId ?? null,
+      projectId: input.projectId,
       externalRef: input.externalRef ?? null,
       companyName: input.companyName,
       registrationNumber: input.registrationNumber,
@@ -366,7 +367,7 @@ export async function executeBusinessVerification(input: BusinessVerificationInp
     data: {
       reference,
       organizationId: org.id,
-      projectId: input.projectId ?? null,
+      projectId: input.projectId,
       environment,
       type: "BUSINESS",
       status: "PROCESSING",
@@ -471,6 +472,7 @@ export async function executeBusinessVerification(input: BusinessVerificationInp
   await prisma.usageRecord.create({
     data: {
       organizationId: org.id,
+      projectId: input.projectId,
       environment,
       metricType: cachedLookup.servedFromCache ? "CACHE_HIT" : "BUSINESS_VERIFICATION",
       quantity: 1,
@@ -528,13 +530,13 @@ export async function executeBusinessVerification(input: BusinessVerificationInp
 export async function reviewVerificationDecision(params: {
   verificationId: string;
   organizationId: string;
-  projectId?: string | null;
+  projectId: string;
   reviewerUserId: string;
   decision: "VERIFIED" | "REJECTED";
   note: string;
 }) {
   const existing = await prisma.verification.findFirst({
-    where: { id: params.verificationId, organizationId: params.organizationId, ...(params.projectId !== undefined ? { projectId: params.projectId } : {}) },
+    where: { id: params.verificationId, organizationId: params.organizationId, projectId: params.projectId },
   });
   if (!existing) throw new Error("Verification not found.");
 

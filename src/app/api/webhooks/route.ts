@@ -132,6 +132,7 @@ export async function DELETE(req: NextRequest) {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to manage webhooks." }, { status: 409 });
   if (!hasPermission(ctx.role, "webhooks:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -140,7 +141,7 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
   await prisma.webhook.deleteMany({
-    where: { id, organizationId: ctx.organization.id, projectId: ctx.project?.id },
+    where: { id, organizationId: ctx.organization.id, projectId: ctx.project.id },
   });
   return NextResponse.json({ deleted: true });
 }

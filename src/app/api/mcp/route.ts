@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
     try {
       const output = await executeMcpTool({
         organizationId: auth.organizationId,
+        projectId: auth.projectId,
         scopes: auth.scopes,
         toolName: params.name,
         args: params.arguments ?? {},

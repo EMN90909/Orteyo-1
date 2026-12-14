@@ -117,11 +117,12 @@ export const MCP_TOOLS: McpToolDefinition[] = [
 
 export async function executeMcpTool(params: {
   organizationId: string;
+  projectId: string;
   scopes: string[];
   toolName: string;
   args: Record<string, unknown>;
 }) {
-  const { organizationId, scopes, toolName, args } = params;
+  const { organizationId, projectId, scopes, toolName, args } = params;
 
   const hasScope = (s: string) => scopes.includes(s) || scopes.includes("*");
 
@@ -130,7 +131,7 @@ export async function executeMcpTool(params: {
     actorType: "MCP",
     action: `mcp.tool.${toolName}`,
     resourceType: "MCPTool",
-    metadata: { args },
+    metadata: { projectId, args },
   });
 
   switch (toolName) {
@@ -147,6 +148,7 @@ export async function executeMcpTool(params: {
 
       const v = await executeIndividualVerification({
         organizationId,
+        projectId,
         fullName: parsed.full_name,
         documentType: parsed.document_type,
         nationality: parsed.nationality,
@@ -174,6 +176,7 @@ export async function executeMcpTool(params: {
 
       const res = await executeBusinessVerification({
         organizationId,
+        projectId,
         companyName: parsed.company_name,
         registrationNumber: parsed.registration_number,
         country: parsed.country,
@@ -195,6 +198,7 @@ export async function executeMcpTool(params: {
       const v = await prisma.verification.findFirst({
         where: {
           organizationId,
+          projectId,
           OR: [{ id: parsed.verification_id }, { reference: parsed.verification_id }],
         },
         include: {
@@ -211,7 +215,7 @@ export async function executeMcpTool(params: {
       if (!hasScope("verifications:read")) throw new Error("Missing scope: verifications:read");
       const parsed = z.object({ business_id: z.string() }).parse(args);
       const b = await prisma.business.findFirst({
-        where: { id: parsed.business_id, organizationId },
+        where: { id: parsed.business_id, organizationId, projectId },
         include: { verifications: { orderBy: { createdAt: "desc" }, take: 5 } },
       });
       if (!b) throw new Error("Business not found");
@@ -231,6 +235,7 @@ export async function executeMcpTool(params: {
       return prisma.verification.findMany({
         where: {
           organizationId,
+          projectId,
           ...(parsed.status ? { status: parsed.status } : {}),
           ...(parsed.type ? { type: parsed.type } : {}),
         },
@@ -251,7 +256,7 @@ export async function executeMcpTool(params: {
     case "get_verification_analytics": {
       if (!hasScope("verifications:read")) throw new Error("Missing scope: verifications:read");
       const verifications = await prisma.verification.findMany({
-        where: { organizationId },
+        where: { organizationId, projectId },
         select: { status: true, type: true, servedFromCache: true, costCents: true },
       });
       const total = verifications.length;
@@ -270,7 +275,7 @@ export async function executeMcpTool(params: {
       if (!hasScope("flows:read")) throw new Error("Missing scope: flows:read");
       const parsed = z.object({ flow_id: z.string() }).parse(args);
       const flow = await prisma.verificationFlow.findFirst({
-        where: { id: parsed.flow_id, organizationId },
+        where: { id: parsed.flow_id, organizationId, projectId },
         include: {
           versions: {
             orderBy: { versionNumber: "desc" },
@@ -296,6 +301,7 @@ export async function executeMcpTool(params: {
       return prisma.verificationFlow.create({
         data: {
           organizationId,
+          projectId,
           name: parsed.name,
           slug: `mcp-flow-${randomToken(2)}`,
           targetType: parsed.target_type,

@@ -19,7 +19,7 @@ async function main() {
     where: { keyHash: sha256Hex(apiKeyRaw) },
   });
 
-  if (!key || key.revokedAt) {
+  if (!key || key.revokedAt || !key.projectId) {
     console.error("Invalid or revoked ORTEYO_API_KEY.");
     process.exit(1);
   }
@@ -38,6 +38,7 @@ async function main() {
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const result = await executeMcpTool({
       organizationId: key.organizationId,
+      projectId: key.projectId,
       scopes,
       toolName: request.params.name,
       args: (request.params.arguments as Record<string, unknown>) ?? {},

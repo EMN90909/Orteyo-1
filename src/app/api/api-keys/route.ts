@@ -142,6 +142,7 @@ export async function DELETE(req: NextRequest) {
   if (!ctx || !ctx.organization || !ctx.role) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!ctx.project) return NextResponse.json({ error: "Select a project to manage API keys." }, { status: 409 });
   if (!hasPermission(ctx.role, "api_keys:write")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -150,7 +151,7 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
   await prisma.apiKey.updateMany({
-    where: { id, organizationId: ctx.organization.id, projectId: ctx.project?.id },
+    where: { id, organizationId: ctx.organization.id, projectId: ctx.project.id },
     data: { revokedAt: new Date() },
   });
 

@@ -30,7 +30,7 @@ export function checkRateLimit(key: string, limit = 120, windowMs = 60_000): {
 
 export interface ApiAuthContext {
   organizationId: string;
-  projectId: string | null;
+  projectId: string;
   apiKeyId: string;
   environment: "DEVELOPMENT" | "PRODUCTION";
   scopes: string[];
@@ -174,15 +174,15 @@ export async function authenticateApiRequest(
 }
 
 export async function checkIdempotency(
-  organizationId: string,
+  projectId: string,
   idempotencyKey: string | null,
   path: string
 ) {
   if (!idempotencyKey) return null;
   const existing = await prisma.idempotencyRecord.findUnique({
     where: {
-      organizationId_key_path: {
-        organizationId,
+      projectId_key_path: {
+        projectId,
         key: idempotencyKey,
         path,
       },
@@ -197,6 +197,7 @@ export async function checkIdempotency(
 
 export async function saveIdempotency(
   organizationId: string,
+  projectId: string,
   idempotencyKey: string | null,
   method: string,
   path: string,
@@ -207,14 +208,15 @@ export async function saveIdempotency(
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   await prisma.idempotencyRecord.upsert({
     where: {
-      organizationId_key_path: {
-        organizationId,
+      projectId_key_path: {
+        projectId,
         key: idempotencyKey,
         path,
       },
     },
     create: {
       organizationId,
+      projectId,
       key: idempotencyKey,
       method,
       path,

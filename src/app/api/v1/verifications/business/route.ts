@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   if (errorResponse || !auth) return errorResponse!;
 
   const idempotencyKey = req.headers.get("idempotency-key");
-  const cached = await checkIdempotency(auth.organizationId, idempotencyKey, req.nextUrl.pathname);
+  const cached = await checkIdempotency(auth.projectId, idempotencyKey, req.nextUrl.pathname);
   if (cached) {
     return NextResponse.json(cached.body, { status: cached.statusCode });
   }
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     created_at: verification.createdAt,
   };
 
-  await saveIdempotency(auth.organizationId, idempotencyKey, "POST", req.nextUrl.pathname, 201, {
+  await saveIdempotency(auth.organizationId, auth.projectId, idempotencyKey, "POST", req.nextUrl.pathname, 201, {
     data,
     request_id: auth.requestId,
     api_version: "2026-12-01",
