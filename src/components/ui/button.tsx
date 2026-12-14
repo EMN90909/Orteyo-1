@@ -13,7 +13,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", loading, disabled, children, ...props }, ref) => {
     const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
       primary:
-        "bg-[#171a17] text-white hover:bg-[#303630] active:bg-[#242924] shadow-sm border border-[#171a17]",
+        "bg-[#146447] text-white hover:bg-[#104e38] active:bg-[#242924] shadow-sm border border-[#146447]",
       secondary:
         "bg-[#ffffff] text-[#1a1d1a] hover:bg-[#edf0e9] border border-[#e5e8e0]",
       outline:
@@ -25,15 +25,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
-      sm: "h-8 px-3 text-xs rounded-full",
-      md: "h-9 px-4 text-sm rounded-full",
-      lg: "h-11 px-5 text-sm rounded-full",
+      sm: "h-9 px-3 text-sm rounded-md",
+      md: "h-10 px-4 text-sm rounded-md",
+      lg: "h-11 px-5 text-sm rounded-md",
     };
 
     return (
       <button
         ref={ref}
         disabled={disabled || loading}
+        aria-busy={!!loading}
         className={cn(
           "inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a8f5a]/60 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
           variants[variant],
@@ -43,7 +44,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {loading && (
-          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          <span className="h-3.5 w-3.5 animate-spin rounded-md border-2 border-current border-t-transparent" />
         )}
         {children}
       </button>
