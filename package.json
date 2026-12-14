@@ -17,6 +17,9 @@
     "mcp": "tsx src/mcp/stdio.ts"
   },
   "dependencies": {
+    "@mantine/core": "8.3.18",
+    "@mantine/hooks": "8.3.18",
+    "@mantine/notifications": "8.3.18",
     "@modelcontextprotocol/sdk": "^1.12.1",
     "@prisma/client": "^6.6.0",
     "clsx": "^2.1.1",
