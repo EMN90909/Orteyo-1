@@ -1,292 +1,104 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Activity,
-  BookOpen,
-  Bot,
-  Building2,
-  CheckCircle2,
-  CreditCard,
-  GitBranch,
-  KeyRound,
-  Layers,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Plug,
-  Settings,
-  ShieldCheck,
-  Users,
-  Webhook,
-  Workflow,
-  X,
-} from "lucide-react";
+import { ActionIcon, Drawer, NavLink, Button, Text, Group, Stack } from "@mantine/core";
+import { ArrowLeft, LayoutDashboard, ShieldCheck, Workflow, Users, UserRound, Code2, Settings, LogOut, Menu, Bot, Plug, BookOpen, CreditCard } from "lucide-react";
 import { OrteyoLogo } from "@/components/ui/logo";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { SettingsDialog } from "@/components/dashboard/settings-dialog";
 
-export interface ShellUser {
-  id: string;
-  name: string;
-  email: string;
-  emailVerifiedAt: string | null;
-}
-
-export interface ShellOrg {
-  id: string;
-  name: string;
-  slug: string;
-  defaultEnvironment: string;
-}
-
-export interface ShellMembership {
-  organizationId: string;
-  organizationName: string;
-  organizationSlug: string;
-  role: string;
-}
-
+export interface ShellUser { id: string; name: string; email: string; emailVerifiedAt: string | null }
+export interface ShellOrg { id: string; name: string; slug: string; defaultEnvironment: string }
+export interface ShellMembership { organizationId: string; organizationName: string; organizationSlug: string; role: string }
 export interface ShellProject { id: string; name: string; organizationId: string }
 
-const NAV_ITEMS = [
-  { href: "/dashboard/projects", label: "All Projects", icon: Layers },
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/verifications", label: "Verifications", icon: ShieldCheck },
-  { href: "/dashboard/individuals", label: "Individuals", icon: Activity },
-  { href: "/dashboard/businesses", label: "Businesses", icon: Building2 },
-  { href: "/dashboard/flows", label: "Verification Flows", icon: Layers },
-  { href: "/dashboard/builder", label: "Workflow Builder", icon: Workflow },
-  { href: "/dashboard/ai", label: "AI & Automation", icon: Bot },
-  { href: "/dashboard/integrations", label: "Integrations", icon: Plug },
-  { href: "/dashboard/webhooks", label: "Webhooks", icon: Webhook },
-  { href: "/dashboard/api-keys", label: "API Keys", icon: KeyRound },
-  { href: "/dashboard/sdks", label: "SDKs & Install", icon: GitBranch },
-  { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
-  { href: "/dashboard/team", label: "Team", icon: Users },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
-  { href: "/docs", label: "Documentation", icon: BookOpen },
+const primary = [
+  { id: "overview", label: "Overview", href: "/dashboard", icon: LayoutDashboard, paths: ["/dashboard"] },
+  { id: "verification", label: "Verification", href: "/dashboard/verifications", icon: ShieldCheck, paths: ["/dashboard/verifications"] },
+  { id: "workflow", label: "Workflow", href: "/dashboard/flows", icon: Workflow, paths: ["/dashboard/flows", "/dashboard/builder", "/dashboard/build-choice", "/dashboard/ai"] },
+  { id: "teams", label: "Teams", href: "/dashboard/team", icon: Users, paths: ["/dashboard/team"] },
+  { id: "users", label: "Users", href: "/dashboard/businesses", icon: UserRound, paths: ["/dashboard/businesses", "/dashboard/individuals", "/dashboard/verification-history"] },
+  { id: "api", label: "API & SDK", href: "/dashboard/api-keys", icon: Code2, paths: ["/dashboard/api-keys", "/dashboard/webhooks", "/dashboard/sdks", "/dashboard/integrations", "/dashboard/connect-github"] },
 ];
+const secondary: Record<string, { label: string; href: string }[]> = {
+  users: [{ label: "Businesses", href: "/dashboard/businesses" }, { label: "Individuals", href: "/dashboard/individuals" }, { label: "Verification history", href: "/dashboard/verification-history" }],
+  api: [{ label: "API keys", href: "/dashboard/api-keys" }, { label: "Webhooks", href: "/dashboard/webhooks" }, { label: "SDK & installs", href: "/dashboard/sdks" }],
+  workflow: [{ label: "Flows", href: "/dashboard/flows" }, { label: "Builder", href: "/dashboard/builder" }, { label: "Charlotte AI", href: "/dashboard/ai" }],
+};
+const matches = (pathname: string, href: string) => pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
 
-export function DashboardShell({
-  user,
-  organization,
-  role,
-  memberships,
-  projects,
-  activeProject,
-  children,
-}: {
-  user: ShellUser;
-  organization: ShellOrg | null;
-  role: string | null;
-  memberships: ShellMembership[];
-  projects: ShellProject[];
+export function DashboardShell({user,organization,activeProject,children}:{
+  user: ShellUser; organization: ShellOrg | null; role: string | null;
+  memberships: ShellMembership[]; projects: ShellProject[];
   activeProject: { id: string; name: string; organizationId: string; slug: string } | null;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen,setMobileOpen] = useState(false);
+  const [settingsOpen,setSettingsOpen] = useState(false);
+  const picker = pathname === "/dashboard/projects";
+  const settingsRoute = pathname === "/dashboard/settings";
+  const onboarding = pathname === "/dashboard/connect-github";
+  const selected = primary.find(item => item.paths.some(path => matches(pathname,path)));
+  const tabs = selected ? secondary[selected.id] ?? [] : [];
 
   useEffect(() => {
-    if (!activeProject && pathname !== "/dashboard/projects" && pathname !== "/dashboard/build-choice") {
-      router.replace("/dashboard/projects?new=1");
-    }
-  }, [activeProject, pathname, router]);
+    if (!activeProject && !picker && !settingsRoute) router.replace("/dashboard/projects");
+  }, [activeProject,picker,settingsRoute,router]);
 
-  const handleSwitchOrg = async (organizationId: string) => {
-    const res = await fetch("/api/organizations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "switch", organizationId }),
-    });
-    if (!res.ok) { toast({title:"Unable to switch organization",variant:"error"}); return; }
-    if (res.ok) {
-      toast({ title: "Switched organization", variant: "success" });
-      router.refresh();
-    }
-  };
+  async function signOut() {
+    try {
+      const res = await fetch("/api/auth/signout",{method:"POST"});
+      if (!res.ok) throw new Error("Sign out failed");
+      router.replace("/auth/signin");router.refresh();
+    } catch { toast({title:"Unable to sign out",variant:"error"}); }
+  }
 
-  const handleSwitchProject = async (projectId: string) => {
-    const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "switch", projectId }) });
-    if (res.ok) { toast({ title: "Project switched", variant: "success" }); router.refresh(); } else { toast({title:"Unable to switch project",variant:"error"}); }
-  };
+  // The project chooser is a standalone screen, regardless of the last selected project.
+  if (picker || (onboarding && activeProject) || (!activeProject && settingsRoute)) return <>{children}</>;
+  if (!activeProject) return <main aria-busy="true" className="p-8 text-sm text-[#59625B]">Opening projects…</main>;
 
-  const handleSignOut = async () => {
-    await fetch("/api/auth/signout", { method: "POST" });
-    router.push("/auth/signin");
-    router.refresh();
-  };
-
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#F4F5F2] border-r border-[#E5E7E2] overflow-hidden">
-      <div className="min-h-0 flex flex-1 flex-col">
-        <div className="flex shrink-0 h-16 items-center justify-between px-5 border-b border-[#e5e8e0]">
-          <OrteyoLogo href="/dashboard" size="sm" />
-          <button
-            onClick={() => setMobileOpen(false)}
-            aria-label="Toggle navigation" className="lg:hidden text-[#59625B] hover:text-[#141714]"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="border-b border-[#e5e8e0] p-3">
-          <label className="block px-2 text-[10px] font-semibold uppercase tracking-wider text-[#70776f]">Project</label>
-          <select value={activeProject?.id ?? ""} onChange={(e) => e.target.value === "__new" ? router.push("/dashboard/projects?new=1") : handleSwitchProject(e.target.value)} className="mt-1.5 w-full rounded-lg border border-[#e5e8e0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1a1d1a]">
-            <option value="" disabled>Select a project</option>
-            {projects.filter((p) => p.organizationId === organization?.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            <option value="__new">+ Create new project</option>
-          </select>
-          <Link href="/dashboard/projects" className="mt-2 block px-2 text-[11px] text-[#4a8f5a] hover:underline">View all projects</Link>
-        </div>
-
-        {/* Organization Switcher */}
-        <div className="p-3 border-b border-[#e5e8e0]">
-          <label className="block px-2 text-[10px] font-semibold uppercase tracking-wider text-[#70776f]">
-            Organization
-          </label>
-          <select
-            value={organization?.id || ""}
-            onChange={(e) => handleSwitchOrg(e.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-[#e5e8e0] bg-[#ffffff] px-2.5 py-1.5 text-xs font-medium text-[#1a1d1a] focus:border-[#4a8f5a] focus:outline-none"
-          >
-            {memberships.map((m) => (
-              <option key={m.organizationId} value={m.organizationId}>
-                {m.organizationName} ({m.role})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <nav className="space-y-0.5 p-3 overflow-y-auto min-h-0 flex-1">
-          {NAV_ITEMS.map((item, index) => {
-            const Icon = item.icon;
-            const active =
-              item.href === "/dashboard"
-                ? pathname === "/dashboard"
-                : pathname.startsWith(item.href);
-
-            return (
-              <React.Fragment key={item.href}>
-              {({0:"Workspace",2:"Verification",5:"Build",8:"Developer",12:"Organization"} as Record<number,string>)[index] && <p className="px-3 pb-1 pt-4 text-[11px] font-semibold text-[#59625B]">{({0:"Workspace",2:"Verification",5:"Build",8:"Developer",12:"Organization"} as Record<number,string>)[index]}</p>}
-              <Link
-                aria-current={active?"page":undefined}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-white text-[#146447] border border-[#E5E7E2]"
-                    : "text-[#70776f] hover:bg-[#ffffff] hover:text-[#1a1d1a] border border-transparent"
-                }`}
-              >
-                <Icon className={`h-4 w-4 ${active ? "text-[#4a8f5a]" : ""}`} />
-                {item.label}
-              </Link></React.Fragment>
-            );
-          })}
-        </nav>
-      </div>
-
-      <div className="border-t border-[#e5e8e0] p-3">
-        <div className="flex items-center justify-between rounded-lg bg-[#ffffff] px-3 py-2.5 border border-[#e5e8e0]">
-          <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-[#1a1d1a]">{user.name}</p>
-            <p className="truncate text-[11px] text-[#70776f]">{user.email}</p>
-          </div>
-          <button
-            onClick={handleSignOut}
-            title="Sign out"
-            className="ml-2 text-[#70776f] hover:text-[#c64843] cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+  const sidebar = <div className="flex h-full min-h-0 flex-col bg-[#F4F5F2]">
+    <div className="px-4 pt-5 pb-4">
+      <OrteyoLogo href="/dashboard/projects" size="sm"/>
+      <Link href="/dashboard/projects" onClick={()=>setMobileOpen(false)} className="mt-7 flex items-center gap-2 text-sm text-[#59625B] hover:text-[#141714]"><ArrowLeft size={15}/> All projects</Link>
+      <Text fw={600} size="sm" truncate mt="lg">{activeProject.name}</Text>
+      <Text size="xs" c="dimmed" truncate>{organization?.name}</Text>
     </div>
-  );
-
-  if (pathname === "/dashboard/connect-github" && activeProject) return <>{children}</>;
-
-  return (
-    <div className="flex min-h-screen bg-[#FCFCFA] text-[#141714]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block lg:w-64 lg:shrink-0">
-        <div className="sticky top-0 h-screen">
-          {sidebarContent}
-        </div>
-      </aside>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/60"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="relative z-10 w-64 h-full">
-            {sidebarContent}
-          </div>
-        </div>
-      )}
-
-      {/* Main Content */}
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap gap-2 py-2 items-center justify-between border-b border-[#e5e8e0] bg-[#FCFCFA] px-4 sm:px-6 backdrop-blur">
-          <div className="flex items-center gap-3">
-            <button
-              aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}
-              className="lg:hidden text-[#70776f] hover:text-[#1a1d1a]"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            {activeProject && <Badge variant="default">{activeProject.name}</Badge>}
-            <Badge
-              variant={
-                organization?.defaultEnvironment === "PRODUCTION" ? "success" : "warning"
-              }
-            >
-              <GitBranch className="h-3 w-3" />
-              {organization?.defaultEnvironment || "DEVELOPMENT"}
-            </Badge>
-            {role && <Badge variant="default">{role}</Badge>}
-            {user.emailVerifiedAt ? (
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#4ca56a]">
-                <CheckCircle2 className="h-3 w-3" />
-                Email verified
-              </span>
-            ) : (
-              <Link
-                href="/dashboard/settings"
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#b67b2e] hover:underline"
-              >
-                Verify email in Settings
-              </Link>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <Link href="/dashboard/ai">
-              <Button variant="secondary" size="sm">
-                <Bot className="h-3.5 w-3.5 text-[#756ca0]" />
-                Charlotte AI
-              </Button>
-            </Link>
-            <Link href="/dashboard/verifications">
-              <Button size="sm">New Verification</Button>
-            </Link>
-          </div>
-        </header>
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {children}
-        </main>
-      </div>
+    <nav aria-label="Project navigation" className="min-h-0 flex-1 overflow-auto px-3">
+      {primary.map(item=><NavLink key={item.id} component={Link} href={item.href} label={item.label} leftSection={<item.icon size={17}/>} active={selected?.id===item.id} aria-current={selected?.id===item.id?"page":undefined} onClick={()=>setMobileOpen(false)} className="ort-project-nav-link"/>)}
+    </nav>
+    <div className="border-t border-[#E5E7E2] p-3">
+      <NavLink component={Link} href="/docs" label="Documentation" leftSection={<BookOpen size={16}/>}/>
+      <NavLink component={Link} href="/dashboard/billing" label="Billing" leftSection={<CreditCard size={16}/>} onClick={()=>setMobileOpen(false)}/>
+      <NavLink component="button" type="button" label="Settings" leftSection={<Settings size={16}/>} onClick={()=>{setMobileOpen(false);setSettingsOpen(true);}}/>
+      <Group justify="space-between" wrap="nowrap" mt="md" px="xs">
+        <div className="min-w-0"><Text size="sm" fw={500} truncate>{user.name}</Text><Text size="xs" c="dimmed" truncate>{user.email}</Text></div>
+        <ActionIcon variant="subtle" color="gray" aria-label="Sign out" onClick={signOut}><LogOut size={17}/></ActionIcon>
+      </Group>
     </div>
-  );
+  </div>;
+
+  return <div className="min-h-dvh bg-[#FCFCFA] text-[#141714] lg:flex">
+    <aside className="hidden w-[224px] shrink-0 border-r border-[#E5E7E2] lg:block"><div className="sticky top-0 h-dvh">{sidebar}</div></aside>
+    <Drawer opened={mobileOpen} onClose={()=>setMobileOpen(false)} title="Project navigation" size={280} padding={0}>{sidebar}</Drawer>
+    <div className="min-w-0 flex-1">
+      <header className="sticky top-0 z-20 border-b border-[#E5E7E2] bg-[#FCFCFA]">
+        <div className="flex min-h-[64px] items-center justify-between gap-3 px-4 sm:px-7">
+          <Group gap="sm" wrap="nowrap" className="min-w-0">
+            <ActionIcon variant="subtle" color="gray" aria-label="Open navigation" onClick={()=>setMobileOpen(true)} className="lg:!hidden"><Menu size={20}/></ActionIcon>
+            <Text size="sm" c="dimmed" truncate>{activeProject.name}</Text><Text size="sm" c="dimmed">/</Text><Text size="sm" fw={600} truncate>{selected?.label ?? (settingsRoute?"Settings":"Project")}</Text>
+          </Group>
+          <Group gap="xs" wrap="nowrap"><span className="hidden sm:inline text-xs text-[#59625B]">{organization?.defaultEnvironment || "DEVELOPMENT"}</span><ActionIcon variant="subtle" color="gray" aria-label="Open settings" onClick={()=>setSettingsOpen(true)}><Settings size={18}/></ActionIcon></Group>
+        </div>
+        {tabs.length>0&&<nav aria-label={selected?.label+" navigation"} className="flex gap-6 overflow-x-auto px-4 sm:px-7">{tabs.map(tab=>{const active=matches(pathname,tab.href);return <Link key={tab.href} href={tab.href} aria-current={active?"page":undefined} className={"shrink-0 border-b-2 px-1 py-3 text-sm font-medium "+(active?"border-[#146447] text-[#146447]":"border-transparent text-[#59625B] hover:text-[#141714]")}>{tab.label}</Link>})}</nav>}
+      </header>
+      <main key={activeProject.id} className="mx-auto w-full max-w-7xl p-4 sm:p-7 lg:p-9">{children}</main>
+    </div>
+    {settingsOpen&&<SettingsDialog onClose={()=>setSettingsOpen(false)}/>}
+  </div>;
 }
