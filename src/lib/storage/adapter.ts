@@ -52,10 +52,28 @@ function getStorageDir(): string {
 }
 
 function getSignedUrlSecret(): string {
-  return (
-    process.env.ORTEYO_SESSION_SECRET ||
-    "8f4a2e9c1b7d3f5a0e6c8d2b4f1a9e7c3d5b8a2f4e6c9d1b3a5f7e9c2d4b6a8e"
-  );
+  const secret = process.env.ORTEYO_SESSION_SECRET;
+  if (!secret || !/^[0-9a-fA-F]{64}$/.test(secret)) {
+    throw new Error("ORTEYO_SESSION_SECRET must be configured as a 32-byte hexadecimal secret to sign document tokens.");
+  }
+  return secret;
+}
+
+function getConfiguredStorageProvider(): "local_encrypted" | "s3" {
+  const provider = process.env.STORAGE_PROVIDER || "local_encrypted";
+  if (provider === "s3") {
+    if (!process.env.S3_BUCKET || !process.env.S3_REGION || !process.env.S3_ACCESS_KEY_ID || !process.env.S3_SECRET_ACCESS_KEY) {
+      throw new Error("S3 storage requires S3_BUCKET, S3_REGION, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY.");
+    }
+    return "s3";
+  }
+  if (provider !== "local_encrypted") {
+    throw new Error(`Unsupported STORAGE_PROVIDER '${provider}'.`);
+  }
+  if (process.env.NODE_ENV === "production" && process.env.STORAGE_LOCAL_PERSISTENT !== "true") {
+    throw new Error("Encrypted local storage is disabled in production unless STORAGE_LOCAL_PERSISTENT=true is set for a persistent private volume.");
+  }
+  return "local_encrypted";
 }
 
 export async function storeEncryptedDocument(params: {
@@ -76,21 +94,14 @@ export async function storeEncryptedDocument(params: {
   const { ciphertext, iv, tag } = encryptBuffer(params.buffer);
   const safeKey = `${params.organizationId}/${params.verificationId}/${randomToken(16)}.enc`;
 
-  const storageProvider =
-    process.env.STORAGE_PROVIDER === "s3" && process.env.S3_BUCKET
-      ? "s3"
-      : "local_encrypted";
+  const storageProvider = getConfiguredStorageProvider();
 
   if (storageProvider === "local_encrypted") {
     const fullPath = path.join(getStorageDir(), safeKey);
     await fs.mkdir(path.dirname(fullPath), { recursive: true });
     await fs.writeFile(fullPath, ciphertext);
   } else {
-    // S3-compatible storage adapter hook: in production without AWS SDK bundled,
-    // fall back to local encrypted store unless S3 presigned client is wired.
-    const fullPath = path.join(getStorageDir(), safeKey);
-    await fs.mkdir(path.dirname(fullPath), { recursive: true });
-    await fs.writeFile(fullPath, ciphertext);
+    throw new Error("S3 storage is configured but its object-storage adapter is not implemented.");
   }
 
   const retentionExpiresAt = new Date(
@@ -117,12 +128,13 @@ export async function storeEncryptedDocument(params: {
   return doc;
 }
 
-export async function readEncryptedDocument(documentId: string, organizationId: string) {
+export async function readEncryptedDocument(documentId: string, organizationId: string, projectId: string) {
   const doc = await prisma.verificationDocument.findFirst({
     where: {
       id: documentId,
       organizationId,
       deletedAt: null,
+      verification: { projectId },
     },
   });
 
@@ -133,6 +145,9 @@ export async function readEncryptedDocument(documentId: string, organizationId: 
     throw new Error("Document retention period has expired.");
   }
 
+  if (doc.storageProvider !== "local_encrypted") {
+    throw new Error("The document uses a storage provider that is not available in this runtime.");
+  }
   const fullPath = path.join(getStorageDir(), doc.storageKey);
   const ciphertext = await fs.readFile(fullPath);
 
@@ -156,10 +171,11 @@ export async function readEncryptedDocument(documentId: string, organizationId: 
 export function createShortLivedDocumentToken(
   documentId: string,
   organizationId: string,
+  projectId: string,
   ttlSeconds = 120
 ): string {
   const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
-  const payload = `${documentId}:${organizationId}:${exp}`;
+  const payload = `${documentId}:${organizationId}:${projectId}:${exp}`;
   const sig = signHmacSha256(getSignedUrlSecret(), payload);
   return Buffer.from(`${payload}:${sig}`).toString("base64url");
 }
@@ -168,20 +184,21 @@ export function verifyShortLivedDocumentToken(token: string): {
   valid: boolean;
   documentId?: string;
   organizationId?: string;
+  projectId?: string;
 } {
   try {
     const decoded = Buffer.from(token, "base64url").toString("utf8");
-    const [documentId, organizationId, expStr, sig] = decoded.split(":");
-    if (!documentId || !organizationId || !expStr || !sig) return { valid: false };
+    const [documentId, organizationId, projectId, expStr, sig] = decoded.split(":");
+    if (!documentId || !organizationId || !projectId || !expStr || !sig) return { valid: false };
     const exp = Number(expStr);
     if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) {
       return { valid: false };
     }
-    const payload = `${documentId}:${organizationId}:${expStr}`;
+    const payload = `${documentId}:${organizationId}:${projectId}:${expStr}`;
     if (!verifyHmacSha256(getSignedUrlSecret(), payload, sig)) {
       return { valid: false };
     }
-    return { valid: true, documentId, organizationId };
+    return { valid: true, documentId, organizationId, projectId };
   } catch {
     return { valid: false };
   }
@@ -205,6 +222,10 @@ export async function cleanupExpiredDocuments(): Promise<{
 
   for (const doc of expiredDocs) {
     try {
+      if (doc.storageProvider !== "local_encrypted") {
+        errors += 1;
+        continue;
+      }
       const fullPath = path.join(getStorageDir(), doc.storageKey);
       await fs.unlink(fullPath).catch(() => undefined);
       await prisma.verificationDocument.update({

@@ -6,7 +6,7 @@ import { randomToken, sha256Hex } from "@/lib/crypto";
 
 export async function GET() {
   const ctx = await getSessionContext();
-  if (!ctx || !ctx.organization || !ctx.role) {
+  if (!ctx || !ctx.organization || !ctx.organizationRole) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -29,7 +29,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const ctx = await getSessionContext();
-  if (!ctx || !ctx.organization || !ctx.role) {
+  if (!ctx || !ctx.organization || !ctx.organizationRole) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ accepted: true, organizationId: inv.organizationId, projectId: inv.projectId });
   }
 
-  if (!hasPermission(ctx.role, "team:manage")) {
+  if (!hasPermission(ctx.organizationRole, "team:manage")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -143,10 +143,10 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const ctx = await getSessionContext();
-  if (!ctx || !ctx.organization || !ctx.role) {
+  if (!ctx || !ctx.organization || !ctx.organizationRole) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!hasPermission(ctx.role, "team:manage")) {
+  if (!hasPermission(ctx.organizationRole, "team:manage")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

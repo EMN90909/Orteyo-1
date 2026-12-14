@@ -37,8 +37,8 @@ export default function SignUpPage() {
         title: "Workspace created",
         description: data.devVerificationToken
           ? `Dev email verification token: ${data.devVerificationToken}`
-          : "Welcome to Orteyo.",
-        variant: "success",
+          : data.verificationEmail?.message || "Account created.",
+        variant: data.verificationEmail?.status === "SENT" || data.devVerificationToken ? "success" : "error",
       });
       router.push("/dashboard");
       router.refresh();

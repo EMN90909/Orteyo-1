@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, randomToken, sha256Hex } from "@/lib/crypto";
 import { createSession, writeAuditLog } from "@/lib/auth";
+import { sendAuthEmail } from "@/lib/services/email";
 
 const signupSchema = z.object({
   name: z.string().min(2).max(80),
@@ -83,6 +84,24 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    let verificationEmailStatus: "SENT" | "NOT_CONFIGURED" | "FAILED" = "NOT_CONFIGURED";
+    try {
+      await sendAuthEmail({
+        to: user.email,
+        name: user.name,
+        kind: "EMAIL_VERIFICATION",
+        token: rawVerifyToken,
+        idempotencyKey: `email-verification/${user.id}/${rawVerifyToken}`,
+      });
+      verificationEmailStatus = "SENT";
+    } catch (error) {
+      verificationEmailStatus = process.env.EMAIL_PROVIDER ? "FAILED" : "NOT_CONFIGURED";
+      console.error("Signup verification email was not delivered.", {
+        status: verificationEmailStatus,
+        reason: error instanceof Error ? error.message : "Unknown provider error",
+      });
+    }
+
     await createSession({
       userId: user.id,
       activeOrgId: org.id,
@@ -102,7 +121,12 @@ export async function POST(req: NextRequest) {
       {
         user: { id: user.id, name: user.name, email: user.email, emailVerified: false },
         organization: { id: org.id, name: org.name, slug: org.slug },
-        // Exposed only in development so email verification can be tested without SMTP
+        verificationEmail: {
+          status: verificationEmailStatus,
+          message: verificationEmailStatus === "SENT"
+            ? "Check your inbox to verify your email."
+            : "Your account was created, but the verification email was not delivered. Configure email delivery and request a new verification email.",
+        },
         devVerificationToken: process.env.NODE_ENV !== "production" ? rawVerifyToken : undefined,
       },
       { status: 201 }
