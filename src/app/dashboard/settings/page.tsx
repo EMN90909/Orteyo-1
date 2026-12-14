@@ -1,267 +1,32 @@
 "use client";
-
-import React, { useEffect, useState } from "react";
+import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
-import { Shield, Trash2 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
-import { formatDateTime } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/empty-state";
-
-export default function SettingsPage() {
-  const { toast } = useToast();
-  const router=useRouter();
-  const [loading, setLoading] = useState(true);
-  const [org, setOrg] = useState({
-    name: "",
-    country: "KE",
-    website: "",
-    retentionDays: 30,
-    cacheTtlHours: 168,
-    defaultEnvironment: "DEVELOPMENT",
-  });
-  const [newOrgName, setNewOrgName] = useState("");
-  const [verifyToken, setVerifyToken] = useState("");
-  const [auditLogs, setAuditLogs] = useState<
-    Array<{ id: string; action: string; resourceType: string; actorType: string; createdAt: string }>
-  >([]);
-
-  const load = async () => {
-    setLoading(true);
-    fetch("/api/organizations/settings")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.organization) setOrg(d.organization);
-        setAuditLogs(d.auditLogs || []);
-      })
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  const saveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch("/api/organizations/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: org.name,
-        country: org.country,
-        website: org.website || "",
-        retentionDays: Number(org.retentionDays),
-        cacheTtlHours: Number(org.cacheTtlHours),
-        defaultEnvironment: org.defaultEnvironment,
-      }),
-    });
-    if (res.ok) {
-      toast({ title: "Organization settings updated", variant: "success" });
-      load();
-    }
-  };
-
-  const runRetentionCleanup = async () => {
-    const res = await fetch("/api/organizations/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "run_retention_cleanup" }),
-    });
-    const data = await res.json();
-    toast({
-      title: "Retention cleanup executed",
-      description: `Purged ${data.purgedCount} expired document(s).`,
-      variant: "info",
-    });
-  };
-
-  const createNewOrg = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch("/api/organizations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newOrgName, country: org.country }),
-    });
-    if (res.ok) {
-      toast({ title: "New organization created", variant: "success" });
-      setNewOrgName("");
-      router.refresh(); load();
-    }
-  };
-
-  const verifyEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch("/api/auth/verify-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: verifyToken }),
-    });
-    if (res.ok) {
-      toast({ title: "Email verified", variant: "success" });
-      window.location.reload();
-    } else {
-      toast({ title: "Invalid verification token", variant: "error" });
-    }
-  };
-
-  if (loading) return <Skeleton className="h-64 w-full" />;
-
-  return (
-    <div className="grid gap-8 md:grid-cols-[180px_minmax(0,1fr)]">
-      <nav aria-label="Settings sections" className="flex flex-wrap gap-2 md:sticky md:top-24 md:self-start md:flex-col"><h2 className="w-full text-sm font-semibold mb-2">Settings</h2>{[["general","General"],["accounts","Organizations & account"],["audit","Audit log"],["danger","Account deletion"]].map(([id,label])=><a key={id} className="rounded-md px-3 py-2 text-sm hover:bg-[#F4F5F2]" href={"#"+id}>{label}</a>)}</nav><div className="space-y-8 min-w-0">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Organization & Security Settings</h1>
-        <p className="text-xs text-[#70776f]">
-          Manage data retention, intelligent cache TTL, environment defaults, and audit logs.
-        </p>
-      </div>
-
-      <Card id="general" className="scroll-mt-24">
-        <CardHeader>
-          <CardTitle>General & Data Protection Policies</CardTitle>
-          <CardDescription>
-            Original ID documents are encrypted at rest and automatically purged after retention expires.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={saveSettings} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label className="text-xs text-[#70776f]">Organization Name</label>
-              <Input
-                value={org.name}
-                onChange={(e) => setOrg({ ...org, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-[#70776f]">Default Environment</label>
-              <Select
-                value={org.defaultEnvironment}
-                onChange={(e) => setOrg({ ...org, defaultEnvironment: e.target.value })}
-              >
-                <option value="DEVELOPMENT">DEVELOPMENT</option>
-                <option value="PRODUCTION">PRODUCTION</option>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-[#70776f]">Document Retention (days)</label>
-              <Input
-                type="number"
-                min={1}
-                max={365}
-                value={org.retentionDays}
-                onChange={(e) => setOrg({ ...org, retentionDays: Number(e.target.value) })}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-[#70776f]">Business Cache Freshness TTL (hours)</label>
-              <Input
-                type="number"
-                min={1}
-                max={8760}
-                value={org.cacheTtlHours}
-                onChange={(e) => setOrg({ ...org, cacheTtlHours: Number(e.target.value) })}
-              />
-            </div>
-            <div className="sm:col-span-2 flex flex-wrap gap-3">
-              <Button type="submit">Save Settings</Button>
-              <Button type="button" variant="secondary" onClick={runRetentionCleanup}>
-                <Trash2 className="h-3.5 w-3.5" />
-                Run Document Retention Cleanup Now
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      <div id="accounts" className="scroll-mt-24 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Additional Organization</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={createNewOrg} className="flex gap-2">
-              <Input
-                required
-                placeholder="New organization name"
-                value={newOrgName}
-                onChange={(e) => setNewOrgName(e.target.value)}
-              />
-              <Button type="submit">Create</Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Verify Email Address</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={verifyEmail} className="flex gap-2">
-              <Input
-                required
-                placeholder="Paste verification token"
-                value={verifyToken}
-                onChange={(e) => setVerifyToken(e.target.value)}
-              />
-              <Button type="submit" variant="secondary">
-                Verify
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card id="audit" className="scroll-mt-24">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-[#756ca0]" />
-            Security Audit Log
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-1.5">
-          {auditLogs.map((log) => (
-            <div
-              key={log.id}
-              className="flex items-center justify-between rounded-lg border border-[#e5e8e0] bg-[#f4f5ef] px-3 py-2 text-xs"
-            >
-              <div>
-                <span className="font-mono text-[#1a1d1a]">{log.action}</span>
-                <span className="ml-2 text-[#70776f]">
-                  ({log.actorType} → {log.resourceType})
-                </span>
-              </div>
-              <span className="text-[#70776f]">{formatDateTime(log.createdAt)}</span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card id="danger" className="scroll-mt-24 border-[#c64843]/40">
-        <CardHeader>
-          <CardTitle className="text-[#c64843]">Account Deletion</CardTitle>
-          <CardDescription>
-            Permanently deactivate your account and revoke all active sessions.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={async () => {
-              if (!window.confirm("Delete your account? This action cannot be undone.")) return;
-              const res = await fetch("/api/organizations/settings", { method: "DELETE" });
-              if (res.ok) {
-                window.location.href = "/auth/signin";
-              }
-            }}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete My Account
-          </Button>
-        </CardContent>
-      </Card>
-    </div></div>
-  );
+import Link from "next/link";
+import {Modal, NavLink, TextInput, NativeSelect, Button, Stack, Group, Text, Title, Divider, Alert, Skeleton, Paper, ScrollArea} from "@mantine/core";
+import {Settings,User,Shield,History,Trash2,Search,Users,KeyRound,CreditCard,Plug} from "lucide-react";
+import {formatDateTime} from "@/lib/utils";
+type Org={name:string;country:string;website:string;retentionDays:number;cacheTtlHours:number;defaultEnvironment:string};
+type Log={id:string;action:string;resourceType:string;actorType:string;createdAt:string};
+const sections=[{id:"general",label:"General",icon:Settings},{id:"account",label:"Account",icon:User},{id:"privacy",label:"Privacy & retention",icon:Shield},{id:"audit",label:"Audit log",icon:History},{id:"danger",label:"Account deletion",icon:Trash2}];
+function SettingRow({label,description,children}:{label:string;description:string;children:React.ReactNode}){return <div className="ort-setting-row"><div><Text fw={550} size="sm">{label}</Text><Text c="dimmed" size="sm" mt={4}>{description}</Text></div><div className="ort-setting-control">{children}</div></div>;}
+export default function SettingsPage(){
+ const router=useRouter();const [section,setSection]=useState("general"),[search,setSearch]=useState(""),[org,setOrg]=useState<Org|null>(null),[logs,setLogs]=useState<Log[]>([]),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[newOrg,setNewOrg]=useState(""),[token,setToken]=useState("");
+ const close=()=>router.push("/dashboard");
+ async function request(url:string,method="GET",body?:object){const r=await fetch(url,{method,...(body?{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;}
+ async function load(){setLoading(true);setError("");try{const d=await request("/api/organizations/settings");if(!d.organization)throw Error("Organization settings unavailable");setOrg(d.organization);setLogs(d.auditLogs||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load settings");}finally{setLoading(false);}}
+ useEffect(()=>{void load();},[]);
+ async function run(action:()=>Promise<void>){setBusy(true);setError("");setNotice("");try{await action();}catch(e){setError(e instanceof Error?e.message:"Unable to connect");}finally{setBusy(false);}}
+ function change<K extends keyof Org>(key:K,value:Org[K]){setOrg(prev=>prev?{...prev,[key]:value}:prev);}
+ async function save(e:React.FormEvent){e.preventDefault();if(!org)return;await run(async()=>{await request("/api/organizations/settings","PATCH",{name:org.name,country:org.country,website:org.website||"",retentionDays:Number(org.retentionDays),cacheTtlHours:Number(org.cacheTtlHours),defaultEnvironment:org.defaultEnvironment});setNotice("Settings saved.");router.refresh();});}
+ const feedback=<>{error&&<Alert color="red" role="alert">{error}</Alert>}{notice&&<Alert color="emerald" role="status">{notice}</Alert>}</>;
+ return <Modal opened onClose={close} title="Settings" size={960} centered padding={0} classNames={{content:"ort-settings-modal",header:"ort-settings-header",body:"ort-settings-body"}} overlayProps={{backgroundOpacity:.45,blur:1}}>
+ <div className="ort-settings-grid"><aside className="ort-settings-nav"><TextInput aria-label="Search settings" placeholder="Search settings" leftSection={<Search size={15}/>} size="xs" value={search} onChange={e=>setSearch(e.currentTarget.value)}/><Text size="xs" c="dimmed" mt="lg" mb="xs">Settings</Text>{sections.filter(x=>x.label.toLowerCase().includes(search.toLowerCase())).map(x=><NavLink key={x.id} label={x.label} leftSection={<x.icon size={16}/>} active={section===x.id} onClick={()=>{setSection(x.id);setError("");setNotice("");}}/>)}<Text size="xs" c="dimmed" mt="lg" mb="xs">Workspace</Text>{[{label:"Team",href:"/dashboard/team",icon:Users},{label:"Billing",href:"/dashboard/billing",icon:CreditCard},{label:"Integrations",href:"/dashboard/integrations",icon:Plug},{label:"API keys",href:"/dashboard/api-keys",icon:KeyRound}].filter(x=>x.label.toLowerCase().includes(search.toLowerCase())).map(x=><NavLink key={x.href} component={Link} href={x.href} label={x.label} leftSection={<x.icon size={16}/>}/>)}</aside>
+ <ScrollArea className="ort-settings-main" type="auto"><Stack gap="lg" p="xl"><Title order={2} size="h4">{sections.find(x=>x.id===section)?.label}</Title>{feedback}
+ {loading?<Skeleton height={160}/>:!org?<Button onClick={load} variant="default">Retry</Button>:<>
+ {section==="general"&&<form onSubmit={save}><Stack gap="xs"><SettingRow label="Organization name" description="The name displayed across your workspace."><TextInput aria-label="Organization name" required value={org.name} onChange={e=>change("name",e.currentTarget.value)}/></SettingRow><SettingRow label="Website" description="Your organization’s public website."><TextInput aria-label="Website" value={org.website||""} onChange={e=>change("website",e.currentTarget.value)}/></SettingRow><SettingRow label="Country" description="Organization country code."><TextInput aria-label="Country" value={org.country} minLength={2} maxLength={4} required onChange={e=>change("country",e.currentTarget.value)}/></SettingRow><SettingRow label="Default environment" description="Choose the default project environment."><NativeSelect aria-label="Default environment" value={org.defaultEnvironment} onChange={e=>change("defaultEnvironment",e.currentTarget.value)} data={[{value:"DEVELOPMENT",label:"Development"},{value:"PRODUCTION",label:"Production"}]}/></SettingRow><Group justify="flex-end"><Button type="submit" loading={busy}>Save changes</Button></Group></Stack></form>}
+ {section==="privacy"&&<form onSubmit={save}><Stack gap="xs"><SettingRow label="Document retention" description="Days before original verification documents become eligible for deletion."><TextInput aria-label="Retention days" type="number" min={1} max={365} required value={org.retentionDays} onChange={e=>change("retentionDays",Number(e.currentTarget.value))}/></SettingRow><SettingRow label="Business cache freshness" description="Number of hours cached public registry facts remain fresh."><TextInput aria-label="Cache freshness hours" type="number" min={1} max={8760} required value={org.cacheTtlHours} onChange={e=>change("cacheTtlHours",Number(e.currentTarget.value))}/></SettingRow><Group justify="flex-end"><Button type="submit" loading={busy}>Save changes</Button></Group><Divider my="md"/><SettingRow label="Retention cleanup" description="Remove expired documents according to your retention policy."><Button type="button" variant="default" loading={busy} onClick={()=>{if(window.confirm("Purge expired documents now?"))void run(async()=>{const d=await request("/api/organizations/settings","PATCH",{action:"run_retention_cleanup"});setNotice("Purged "+d.purgedCount+" expired document(s).");});}}>Run cleanup</Button></SettingRow></Stack></form>}
+ {section==="account"&&<Stack gap="lg"><form onSubmit={e=>{e.preventDefault();void run(async()=>{await request("/api/organizations","POST",{name:newOrg,country:org.country});setNewOrg("");setNotice("Organization created.");router.refresh();});}}><Stack gap="sm"><Text fw={550} size="sm">Create another organization</Text><TextInput aria-label="New organization name" placeholder="Organization name" required value={newOrg} onChange={e=>setNewOrg(e.currentTarget.value)}/><Group justify="flex-end"><Button type="submit" loading={busy}>Create</Button></Group></Stack></form><Divider/><form onSubmit={e=>{e.preventDefault();void run(async()=>{await request("/api/auth/verify-email","POST",{token});setToken("");setNotice("Email verified.");router.refresh();});}}><Stack gap="sm"><Text fw={550} size="sm">Verify email address</Text><TextInput aria-label="Verification token" placeholder="Paste verification token" required value={token} onChange={e=>setToken(e.currentTarget.value)}/><Group justify="flex-end"><Button type="submit" variant="default" loading={busy}>Verify</Button></Group></Stack></form></Stack>}
+ {section==="audit"&&<Stack gap="xs">{logs.length?logs.map(log=><Paper key={log.id} withBorder p="sm"><Group justify="space-between"><Text size="sm" fw={500}>{log.action}</Text><Text size="xs" c="dimmed">{formatDateTime(log.createdAt)}</Text></Group><Text size="xs" c="dimmed">{log.actorType} → {log.resourceType}</Text></Paper>):<Text c="dimmed" size="sm">No audit events recorded.</Text>}</Stack>}
+ {section==="danger"&&<SettingRow label="Delete your account" description="Permanently deactivate your account and revoke active sessions."><Button color="red" variant="light" loading={busy} onClick={()=>{if(window.confirm("Delete your account? This cannot be undone."))void run(async()=>{await request("/api/organizations/settings","DELETE");router.replace("/auth/signin");router.refresh();});}}>Delete account</Button></SettingRow>}
+ </>}</Stack></ScrollArea></div></Modal>;
 }
