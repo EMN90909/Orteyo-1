@@ -8,7 +8,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      "flex h-9 w-full rounded-lg border border-[#e5e8e0] bg-[#f4f5ef] px-3 py-1.5 text-sm text-[#1a1d1a] placeholder:text-[#70776f]/60 focus:border-[#4a8f5a] focus:outline-none focus:ring-1 focus:ring-[#4a8f5a]/40 disabled:cursor-not-allowed disabled:opacity-50",
+      "flex h-10 w-full rounded-md border border-[#e5e8e0] bg-white px-3 py-1.5 text-sm text-[#1a1d1a] placeholder:text-[#70776f]/60 focus:border-[#146447] focus:outline-none focus:ring-1 focus:ring-[#146447]/40 disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}
@@ -23,7 +23,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      "flex min-h-[84px] w-full rounded-lg border border-[#e5e8e0] bg-[#f4f5ef] px-3 py-2 text-sm text-[#1a1d1a] placeholder:text-[#70776f]/60 focus:border-[#4a8f5a] focus:outline-none focus:ring-1 focus:ring-[#4a8f5a]/40 disabled:cursor-not-allowed disabled:opacity-50",
+      "flex min-h-[84px] w-full rounded-md border border-[#e5e8e0] bg-white px-3 py-2 text-sm text-[#1a1d1a] placeholder:text-[#70776f]/60 focus:border-[#146447] focus:outline-none focus:ring-1 focus:ring-[#146447]/40 disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}
@@ -38,7 +38,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      "flex h-9 w-full rounded-lg border border-[#e5e8e0] bg-[#f4f5ef] px-3 py-1.5 text-sm text-[#1a1d1a] focus:border-[#4a8f5a] focus:outline-none focus:ring-1 focus:ring-[#4a8f5a]/40 disabled:cursor-not-allowed disabled:opacity-50",
+      "flex h-10 w-full rounded-md border border-[#e5e8e0] bg-white px-3 py-1.5 text-sm text-[#1a1d1a] focus:border-[#146447] focus:outline-none focus:ring-1 focus:ring-[#146447]/40 disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}
